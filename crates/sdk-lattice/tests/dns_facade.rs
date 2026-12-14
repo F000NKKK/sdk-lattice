@@ -145,3 +145,128 @@ fn native_dns_and_sdk_transport_share_a_provider_without_tokio() -> std::io::Res
     assert!(matches!(outcome, Err(Error::Timeout)));
     Ok(())
 }
+
+#[cfg(all(
+    feature = "dns-lattice-tls-ring",
+    any(
+        all(target_os = "linux", feature = "linux"),
+        all(target_os = "windows", feature = "windows"),
+        all(target_os = "macos", feature = "macos")
+    )
+))]
+#[test]
+fn native_dot_uses_sdk_transport_and_ring_without_runtime_feature() {
+    use async_lattice::{native::Runtime, runtime::oneshot};
+    use sdk_lattice::protocols::dns::{
+        engine::Resolver,
+        model::{Rcode, SplitDnsPolicy},
+        server::{RequestHandler, TlsListenerTimeouts},
+        upstream::{TcpBackendConfig, TransportTlsBackend, UpstreamBackend},
+    };
+    use std::{
+        num::NonZeroUsize,
+        sync::Arc,
+        time::{Duration, Instant},
+    };
+    use tls_lattice::rustls::{
+        ClientConfig, RootCertStore, RustlsClient, RustlsServer, ServerConfig,
+        pki_types::{CertificateDer, PrivateKeyDer},
+    };
+    use transport_lattice::{
+        NativeProvider,
+        platform::{TcpBind, TcpListener},
+    };
+
+    let der = |hex: &str| {
+        hex.trim()
+            .as_bytes()
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let cert = CertificateDer::from(der(include_str!("fixtures/https-test-server.hex")));
+    let key =
+        PrivateKeyDer::try_from(der(include_str!("fixtures/https-test-server-key.hex"))).unwrap();
+    let mut roots = RootCertStore::empty();
+    roots
+        .add(CertificateDer::from(der(include_str!(
+            "fixtures/https-test-root.hex"
+        ))))
+        .unwrap();
+    #[allow(deprecated)]
+    let crypto = Arc::new(tls_lattice::rustls::crypto::ring::default_provider());
+    let server = RustlsServer::new(Arc::new(
+        ServerConfig::builder_with_provider(Arc::clone(&crypto))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![cert], key)
+            .unwrap(),
+    ));
+    let client = RustlsClient::new(
+        Arc::new(
+            ClientConfig::builder_with_provider(crypto)
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_root_certificates(roots)
+                .with_no_client_auth(),
+        ),
+        "localhost".try_into().unwrap(),
+    );
+
+    let mut runtime = Runtime::new().unwrap();
+    let clock = Arc::new(runtime.handle());
+    let budget = Duration::from_secs(5);
+    runtime
+        .block_on_until(Instant::now() + budget, async {
+            let provider = NativeProvider::new(clock.reactor().clone());
+            let listener = TcpBind::bind(&provider, "127.0.0.1:0".parse().unwrap())
+                .await
+                .unwrap();
+            let backend = TransportTlsBackend::new(
+                TcpBackendConfig {
+                    server: listener.local_addr().unwrap(),
+                    connect_timeout: budget,
+                    read_timeout: budget,
+                },
+                provider,
+                client,
+                Arc::clone(&clock),
+            );
+            // With no upstreams configured, the handler returns SERVFAIL locally.
+            let handler = RequestHandler::new(Arc::new(
+                Resolver::builder(SplitDnsPolicy::builder().build()).build(),
+            ));
+            let (done, stop) = oneshot::channel();
+            let serve = handler.serve_transport_tls_until(
+                &listener,
+                &server,
+                clock.as_ref(),
+                NonZeroUsize::new(2).unwrap(),
+                TlsListenerTimeouts {
+                    handshake: budget,
+                    io: budget,
+                },
+                async {
+                    stop.await.unwrap();
+                },
+            );
+            let query = async {
+                let request = Message::decode(
+                    b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
+                )
+                .unwrap();
+                let answer = backend.resolve(&request).await.unwrap();
+                assert!(answer.header.qr);
+                assert_eq!(answer.header.id, request.header.id);
+                assert_eq!(answer.header.rcode, Rcode::ServFail);
+                assert_eq!(answer.questions, request.questions);
+                done.send(()).unwrap();
+            };
+            let (serving, ()) = async_lattice::join!(serve, query);
+            serving.unwrap();
+        })
+        .unwrap();
+}
