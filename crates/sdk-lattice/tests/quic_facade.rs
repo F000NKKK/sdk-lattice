@@ -190,3 +190,24 @@ fn reads_acknowledged_packet_ranges_through_sdk() {
     );
     assert_eq!(FrameRef::parse(remaining), Ok((FrameRef::Ping, &[][..])));
 }
+
+#[test]
+fn round_trips_ack_encoding_through_sdk() {
+    use sdk_lattice::protocols::quic::{
+        model::VarInt,
+        wire::{AckRange, FrameRef, ack_encoded_len, encode_ack},
+    };
+
+    let ranges = [AckRange {
+        smallest: 6,
+        largest: 8,
+    }];
+    let mut buffer = [0xaa; 16];
+    let len = ack_encoded_len(&ranges, VarInt::ZERO, None).unwrap();
+    let tail = encode_ack(&ranges, VarInt::ZERO, None, &mut buffer).unwrap();
+    assert!(tail.iter().all(|&byte| byte == 0xaa));
+    let (FrameRef::Ack(frame), &[]) = FrameRef::parse(&buffer[..len]).unwrap() else {
+        panic!("expected exactly one acknowledgment")
+    };
+    assert_eq!(frame.ranges().collect::<Vec<_>>(), ranges);
+}
