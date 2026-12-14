@@ -8,7 +8,7 @@ to import `sdk_lattice::network::transport` directly.
 
 | SDK area | Base and public API | Extensions and backend choices | Limits |
 | --- | --- | --- | --- |
-| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness for Linux and macOS at this revision; test support is not a backend. |
+| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness for Linux at this revision; test support is not a backend. |
 | Link | `link` → `network::link` | None | Ethernet models and codecs, not packet capture. |
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP provider is Linux-only at this revision. |
@@ -19,6 +19,26 @@ to import `sdk_lattice::network::transport` directly.
 | DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Compatibility providers: `dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-tls-ring`, `dns-tls-aws-lc`, `dns-dot`, `dns-doh`, `dns-doq`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. The compatibility providers are explicit, not defaults. |
 | QUIC | `quic` → `protocols::quic` | None yet | Wire/model/provider contracts only; no handshake, network engine, or HTTP/3. |
 | Flow | `flow` → `policy::flow` | None | Compiles and evaluates rules; no OS actions. |
+
+## Platform selection
+
+Select exactly the platform needed for your build alongside the desired
+capabilities, for example `features = ["http1", "linux"]` or
+`features = ["net", "windows"]`. The selectors `linux`, `windows` and
+`macos` weakly forward the same feature to each enabled Lattice dependency
+(`dependency?/platform`). They never open a public SDK module or activate
+an otherwise unused dependency. Each library forwards the selection to
+its own runtime or transport dependencies; no per-component OS flags
+are needed at the application boundary.
+
+Native Async and Transport backends currently exist only on Linux.
+Windows and macOS select the portable contracts in those libraries;
+they do not imply an implemented native reactor or socket provider.
+Net uses target-specific backends on the three OSes. Tunnel selects the
+existing tun-rs backend when a platform is requested, but does not choose
+an async runtime. TLS crypto providers remain explicit. Link, IP and Flow
+are portable and accept the platform selectors without changing behavior.
+Existing native feature names remain available for explicit use.
 
 ## Choosing an HTTPS backend
 

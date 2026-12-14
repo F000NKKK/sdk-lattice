@@ -14,6 +14,46 @@ readme = "README.md"
 
 [features]
 default = []
+# Platform selectors never activate unused optional dependencies.
+linux = [
+    "async-lattice?/linux",
+    "transport-lattice?/linux",
+    "tls-lattice?/linux",
+    "http-lattice?/linux",
+    "dns-lattice?/linux",
+    "net-lattice?/linux",
+    "tunnel-lattice?/linux",
+    "flow-lattice?/linux",
+    "link-lattice?/linux",
+    "ip-lattice?/linux",
+    "quic-lattice?/linux",
+]
+windows = [
+    "async-lattice?/windows",
+    "transport-lattice?/windows",
+    "tls-lattice?/windows",
+    "http-lattice?/windows",
+    "dns-lattice?/windows",
+    "net-lattice?/windows",
+    "tunnel-lattice?/windows",
+    "flow-lattice?/windows",
+    "link-lattice?/windows",
+    "ip-lattice?/windows",
+    "quic-lattice?/windows",
+]
+macos = [
+    "async-lattice?/macos",
+    "transport-lattice?/macos",
+    "tls-lattice?/macos",
+    "http-lattice?/macos",
+    "dns-lattice?/macos",
+    "net-lattice?/macos",
+    "tunnel-lattice?/macos",
+    "flow-lattice?/macos",
+    "link-lattice?/macos",
+    "ip-lattice?/macos",
+    "quic-lattice?/macos",
+]
 runtime = ["dep:async-lattice"]
 runtime-test-support = ["runtime", "async-lattice/test-support"]
 native-async = ["runtime", "async-lattice/native"]

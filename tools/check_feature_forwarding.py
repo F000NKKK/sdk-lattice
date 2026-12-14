@@ -45,6 +45,15 @@ def main():
         if unexpected:
             errors.append(f"{name}: unsupported switches: {', '.join(sorted(unexpected))}")
         checked += len(upstream)
+    # Platform flags are weak forwarding edges: no extra module or optional
+    # dependency should become enabled merely by selecting the OS.
+    aliases = {dep["rename"] or dep["name"] for dep in sdk["dependencies"]
+               if dep["kind"] is None and dep["name"].endswith("-lattice")}
+    for platform in ("linux", "windows", "macos"):
+        expected = {f"{alias}?/{platform}" for alias in aliases}
+        actual = set(sdk["features"].get(platform, []))
+        if actual != expected:
+            errors.append(f"{platform}: incorrect platform forwarding: {actual ^ expected}")
     guide = (WORKSPACE / "FEATURES.md").read_text(encoding="utf-8")
     described = set(re.findall(r"`([a-z0-9-]+)`", guide))
     undocumented = set(sdk["features"]) - {"default"} - described

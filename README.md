@@ -19,6 +19,13 @@ Each module appears only with its feature. For example,
 `features = ["http"]` exposes `sdk_lattice::protocols::http`
 without exposing the lower-layer modules.
 
+## Platform selection
+
+Use `features = ["http1", "linux"]` (or `windows`, `macos`) to forward the
+platform choice through the selected components without exposing lower-layer
+SDK modules. The native Async and Transport implementations currently exist
+only on Linux. See [platform selection](FEATURES.md#platform-selection).
+
 ## Feature groups
 
 | Feature | Exposes |
