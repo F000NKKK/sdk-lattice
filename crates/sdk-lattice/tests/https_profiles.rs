@@ -58,6 +58,7 @@ type RequestFuture =
 async fn check(
     runtime: &RuntimeHandle,
     crypto: CryptoProvider,
+    bind_address: SocketAddr,
     peer: &str,
     run: impl FnOnce(
         NativeProvider,
@@ -80,9 +81,7 @@ async fn check(
         .unwrap();
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
     let provider = NativeProvider::new(runtime.reactor().clone());
-    let listener = TcpBind::bind(&provider, "127.0.0.1:0".parse().unwrap())
-        .await
-        .unwrap();
+    let listener = TcpBind::bind(&provider, bind_address).await.unwrap();
     let address = listener.local_addr().unwrap();
     let deadline = Instant::now() + Duration::from_secs(3);
     let server = async {
@@ -125,7 +124,12 @@ macro_rules! check_backend {
         fn $name() {
             let mut runtime = Runtime::new().unwrap();
             let handle = runtime.handle().clone();
-            for peer in ["localhost", "different.invalid"] {
+            for (bind_address, peer) in [
+                ("127.0.0.1:0", "localhost"),
+                ("127.0.0.1:0", "different.invalid"),
+                ("[::1]:0", "localhost"),
+                ("[::1]:0", "different.invalid"),
+            ] {
                 // Both profiles explicitly test their named provider, including classical Ring.
                 #[allow(deprecated)]
                 let crypto = tls_lattice::rustls::crypto::$module::default_provider();
@@ -135,6 +139,7 @@ macro_rules! check_backend {
                         check(
                             &handle,
                             crypto,
+                            bind_address.parse().unwrap(),
                             peer,
                             |connector, clock, address, peer, roots, deadline| {
                                 let client =
