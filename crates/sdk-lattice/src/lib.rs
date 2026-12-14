@@ -212,9 +212,145 @@ mod packet {
         }
     }
 
+    /// Failure to decode an Ethernet frame carrying an IP packet.
+    #[cfg(feature = "link")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum EthernetDecodeError {
+        /// Invalid Ethernet or VLAN encapsulation.
+        Frame(link_lattice::ethernet::FrameError),
+        /// The innermost EtherType is not IPv4 or IPv6.
+        UnsupportedEtherType(link_lattice::ethernet::EtherType),
+        /// The IP version disagrees with the innermost EtherType.
+        VersionMismatch,
+        /// Invalid or unsupported IP/transport packet.
+        Packet(DecodeError),
+    }
+
+    #[cfg(feature = "link")]
+    impl core::fmt::Display for EthernetDecodeError {
+        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            match self {
+                Self::Frame(error) => core::fmt::Display::fmt(error, f),
+                Self::UnsupportedEtherType(kind) => {
+                    write!(f, "unsupported EtherType 0x{:04x}", kind.get())
+                }
+                Self::VersionMismatch => f.write_str("EtherType and IP version disagree"),
+                Self::Packet(error) => core::fmt::Display::fmt(error, f),
+            }
+        }
+    }
+
+    #[cfg(feature = "link")]
+    impl std::error::Error for EthernetDecodeError {
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            match self {
+                Self::Frame(error) => Some(error),
+                Self::Packet(error) => Some(error),
+                _ => None,
+            }
+        }
+    }
+
+    /// Ethernet, VLAN, IP and transport views over the same original buffer.
+    #[cfg(feature = "link")]
+    #[derive(Debug)]
+    pub struct EthernetPacketRef<'a> {
+        frame: link_lattice::ethernet::EthernetFrameRef<'a>,
+        encapsulated: link_lattice::ethernet::EncapsulatedRef<'a>,
+        packet: PacketRef<'a>,
+    }
+
+    #[cfg(feature = "link")]
+    impl<'a> EthernetPacketRef<'a> {
+        /// Decodes Ethernet II (with optional stacked VLAN tags), IP and
+        /// TCP/UDP without allocating or copying payload bytes.
+        pub fn parse(bytes: &'a [u8]) -> Result<Self, EthernetDecodeError> {
+            use link_lattice::ethernet::{EtherType, EthernetFrameRef};
+
+            let frame = EthernetFrameRef::parse(bytes).map_err(EthernetDecodeError::Frame)?;
+            let encapsulated = frame.encapsulated().map_err(EthernetDecodeError::Frame)?;
+            let expected = match encapsulated.ether_type() {
+                EtherType::IPV4 => 4,
+                EtherType::IPV6 => 6,
+                kind => return Err(EthernetDecodeError::UnsupportedEtherType(kind)),
+            };
+            let payload = encapsulated.payload();
+            if payload.first().is_some_and(|byte| byte >> 4 != expected) {
+                return Err(EthernetDecodeError::VersionMismatch);
+            }
+            let packet = PacketRef::parse(payload).map_err(EthernetDecodeError::Packet)?;
+            Ok(Self {
+                frame,
+                encapsulated,
+                packet,
+            })
+        }
+
+        /// The original Ethernet frame view.
+        pub fn frame(&self) -> &link_lattice::ethernet::EthernetFrameRef<'a> {
+            &self.frame
+        }
+
+        /// VLAN tags and the innermost Ethernet payload.
+        pub fn encapsulated(&self) -> &link_lattice::ethernet::EncapsulatedRef<'a> {
+            &self.encapsulated
+        }
+
+        /// The IP and transport packet, excluding Ethernet padding.
+        pub fn packet(&self) -> &PacketRef<'a> {
+            &self.packet
+        }
+    }
+
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[cfg(feature = "link")]
+        #[test]
+        fn ethernet_vlan_ip_udp_share_original_bytes() {
+            let mut bytes = [0; 64];
+            bytes[12..14].copy_from_slice(&0x8100u16.to_be_bytes());
+            bytes[14..16].copy_from_slice(&42u16.to_be_bytes());
+            bytes[16..18].copy_from_slice(&0x0800u16.to_be_bytes());
+            bytes[18] = 0x45;
+            bytes[21] = 32;
+            bytes[27] = 17;
+            bytes[38..40].copy_from_slice(&1234u16.to_be_bytes());
+            bytes[40..42].copy_from_slice(&53u16.to_be_bytes());
+            bytes[43] = 12;
+            bytes[46..50].copy_from_slice(b"data");
+
+            let view = EthernetPacketRef::parse(&bytes).unwrap();
+            assert_eq!(view.encapsulated().tags().next().unwrap().id(), 42);
+            assert_eq!(view.packet().ip().bytes().as_ptr(), bytes[18..].as_ptr());
+            assert_eq!(view.packet().transport().ports(), (1234, 53));
+            let payload = view.packet().transport().payload();
+            assert_eq!(payload, b"data");
+            assert_eq!(payload.as_ptr(), bytes[46..].as_ptr());
+
+            bytes[16..18].copy_from_slice(&0x86ddu16.to_be_bytes());
+            assert!(matches!(
+                EthernetPacketRef::parse(&bytes),
+                Err(EthernetDecodeError::VersionMismatch)
+            ));
+        }
+
+        #[cfg(feature = "link")]
+        #[test]
+        fn ethernet_rejects_non_ip_and_truncated_vlan() {
+            let mut bytes = [0; 14];
+            bytes[12..14].copy_from_slice(&0x0806u16.to_be_bytes());
+            assert!(matches!(
+                EthernetPacketRef::parse(&bytes),
+                Err(EthernetDecodeError::UnsupportedEtherType(_))
+            ));
+            bytes[12..14].copy_from_slice(&0x8100u16.to_be_bytes());
+            assert!(matches!(
+                EthernetPacketRef::parse(&bytes),
+                Err(EthernetDecodeError::Frame(_))
+            ));
+        }
 
         #[test]
         fn ipv4_udp_borrows_the_original_application_bytes() {
