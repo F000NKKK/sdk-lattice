@@ -1,4 +1,24 @@
-# SDK Lattice
+<div align="center">
+
+<a id="top"></a>
+
+# 🧩 SDK Lattice
+
+### Единый прикладной фасад сетевого стека Lattice
+
+[![CI](https://github.com/F000NKKK/sdk-lattice/actions/workflows/ci.yml/badge.svg)](https://github.com/F000NKKK/sdk-lattice/actions/workflows/ci.yml)
+[![License: MPL 2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-lightgrey.svg)](Cargo.toml)
+
+🇺🇸 [English](README.md) | 🇷🇺 **Русский**
+
+[Архитектура](ARCHITECTURE.md) • [Исходники](crates/) • [Разработка](#-разработка)
+
+</div>
+
+---
+
+## 📖 Обзор
 
 Одна зависимость SDK открывает Async, Transport, TLS, HTTP, Net, Tunnel,
 DNS, Flow, Link, IP и QUIC Lattice.
@@ -70,6 +90,10 @@ TUN/TAP, macOS utun и Windows Wintun. Для Wintun приложение явн
 абсолютный путь к доверенной DLL. Синхронный tun-rs остаётся отдельной
 опцией. Для DoQ и HTTP/3 пока нужен нативный движок QUIC.
 
+## Интеграция пакетов и политик
+
+С фичами `ip,transport` интерфейс `network::packet::PacketRef` разбирает IP и TCP/UDP без копирования нагрузки. `link` добавляет Ethernet/VLAN, `flow` — адаптацию метаданных для политик. `policy::flow_from_ip` и `policy::evaluate_ip` требуют `ip,flow`, без обязательного разбора транспорта. Проверка контрольных сумм и сборка фрагментов не входят в этот контракт. Materia — будущий общий фундамент памяти; сквозная интеграция ещё не завершена.
+
 ## Экосистема Lattice
 
 Net Lattice и DNS Lattice выпустили стабильные версии 1.x; Tunnel Lattice
@@ -93,3 +117,12 @@ Net Lattice и DNS Lattice выпустили стабильные версии 
 Распространяется под [Mozilla Public License 2.0](LICENSE).
 
 [Все фичи, расширения и бэкенды](FEATURES.md).
+
+## 🛠️ Разработка
+
+```sh
+cargo check --workspace
+cargo test --workspace
+```
+
+Матрица поддерживаемых фич описана в архитектуре и CI репозитория.
