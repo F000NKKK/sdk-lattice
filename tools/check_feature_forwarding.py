@@ -73,32 +73,46 @@ def check_platform_selection():
         "windows": "x86_64-pc-windows-msvc",
         "macos": "aarch64-apple-darwin",
     }
-    expected_http = {"async-lattice", "http-lattice", "transport-lattice",
-                     "link-lattice", "ip-lattice"}
+    profiles = {
+        None: (set(), set()),
+        "http1": ({"http", "http1"}, {
+            "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
+        }),
+        "net-async": ({"net", "net-async"}, {"net-lattice"}),
+        "tunnel": ({"tunnel"}, {"tunnel-lattice"}),
+    }
     for platform, target in targets.items():
-        for capability in (None, "http1"):
+        for capability, (public, expected) in profiles.items():
             features = ",".join(filter(None, (platform, capability)))
-            data = json.loads(subprocess.check_output(
-                ["cargo", "metadata", "--format-version", "1",
+            # Metadata's resolve graph can include weak optional edges that
+            # are not in the feature-resolved build (Cargo 1.100). Read the
+            # actual normal dependency tree for this single target instead.
+            view = subprocess.check_output(
+                ["cargo", "tree", "--package", "sdk-lattice",
                  "--no-default-features", "--features", features,
-                 "--filter-platform", target], cwd=WORKSPACE,
-            ))
-            sdk, = (p for p in data["packages"]
-                    if p["name"] == "sdk-lattice" and p["id"] in data["workspace_members"])
-            nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
-            names = {package["id"]: package["name"] for package in data["packages"]}
-            node = nodes[sdk["id"]]
-            direct = {names[dep["pkg"]]: nodes[dep["pkg"]] for dep in node["deps"]}
-            expected = expected_http if capability else set()
+                 "--target", target, "--edges", "normal", "--depth", "1",
+                 "--prefix", "none", "--format", "{p}\t{f}"], cwd=WORKSPACE,
+                text=True,
+            )
+            root, *children = view.splitlines()
+
+            def entry(line):
+                package, selected = line.split("\t", 1)
+                return package.split()[0], set(filter(None, selected.split(",")))
+
+            name, sdk_features = entry(root)
+            assert name == "sdk-lattice", root
+            direct = dict(map(entry, children))
             assert set(direct) == expected, (features, set(direct), expected)
-            public = {platform, "http", "http1"} if capability else {platform}
-            assert set(node["features"]) == public, (features, node["features"])
-            for name, dependency in direct.items():
-                assert platform in dependency["features"], (features, name, dependency["features"])
-            if capability and platform == "linux":
+            assert sdk_features == public | {platform}, (features, sdk_features)
+            for name, selected in direct.items():
+                assert platform in selected, (features, name, selected)
+            if capability == "http1" and platform == "linux":
                 for name in ("async-lattice", "transport-lattice"):
-                    assert "native" in direct[name]["features"], (features, name)
-    print("Checked platform-only and HTTP/1 feature isolation for Linux, Windows and macOS.")
+                    assert "native" in direct[name], (features, name)
+            if capability == "tunnel":
+                assert "tun-rs" in direct["tunnel-lattice"], (features, direct)
+    print("Checked platform-only, HTTP/1, Net and Tunnel profiles on Linux, Windows and macOS.")
 
 if __name__ == "__main__":
     main()
