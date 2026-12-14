@@ -1,6 +1,6 @@
 #![cfg(feature = "flow")]
 
-use sdk_lattice::flow::{
+use sdk_lattice::policy::flow::{
     Action, CompileOptions, DomainMatch, Flow, PolicyPlan, PolicyStore, PublishError, Rule,
 };
 use std::sync::Barrier;

@@ -1,8 +1,8 @@
 #![cfg(all(feature = "link", feature = "ip"))]
 
 use sdk_lattice::{
-    ip::{ipv4::Ipv4PacketRef, ipv6::Ipv6PacketRef},
-    link::ethernet::{EtherType, EthernetFrame, HEADER_LEN},
+    network::ip::{ipv4::Ipv4PacketRef, ipv6::Ipv6PacketRef},
+    network::link::ethernet::{EtherType, EthernetFrame, HEADER_LEN},
 };
 
 fn frame(kind: EtherType, packet: &[u8]) -> EthernetFrame {

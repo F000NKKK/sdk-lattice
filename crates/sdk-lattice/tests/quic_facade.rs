@@ -1,11 +1,9 @@
 #![cfg(feature = "quic")]
 
-use sdk_lattice::{
-    quic::{
-        model::{ApplicationErrorCode, Direction, EndpointRole, StreamId},
-        platform::{Bidirectional, ReceiveStream, SendStream},
-    },
-    runtime::io::{AsyncRead, AsyncWrite, write_all},
+use async_lattice::io::{AsyncRead, AsyncWrite, write_all};
+use sdk_lattice::protocols::quic::{
+    model::{ApplicationErrorCode, Direction, EndpointRole, StreamId},
+    platform::{Bidirectional, ReceiveStream, SendStream},
 };
 use std::{
     future::Future,
@@ -85,7 +83,7 @@ fn quic_directions_implement_the_same_io_traits_exported_by_the_sdk() -> io::Res
 
 #[test]
 fn the_sdk_uses_quic_wire_values_for_its_checked_stream_ids() {
-    use sdk_lattice::quic::model::{VarInt, VarIntWidth};
+    use sdk_lattice::protocols::quic::model::{VarInt, VarIntWidth};
 
     let id = StreamId::from_parts(32, EndpointRole::Server, Direction::Unidirectional).unwrap();
     let mut buffer = [0x55; 6];
@@ -99,7 +97,7 @@ fn the_sdk_uses_quic_wire_values_for_its_checked_stream_ids() {
 
 #[test]
 fn the_sdk_exposes_only_the_invariant_quic_prefix_before_version_specific_io() {
-    use sdk_lattice::quic::wire::{LongHeaderRef, VERSION_1};
+    use sdk_lattice::protocols::quic::wire::{LongHeaderRef, VERSION_1};
     let packet = [0xc0, 0, 0, 0, 1, 2, 0x11, 0x22, 1, 0x33, 0xf0];
     let header = LongHeaderRef::parse(&packet)
         .unwrap()
@@ -113,7 +111,7 @@ fn the_sdk_exposes_only_the_invariant_quic_prefix_before_version_specific_io() {
 
 #[test]
 fn short_header_uses_connection_context_without_copying() {
-    use sdk_lattice::quic::wire::ShortHeaderRef;
+    use sdk_lattice::protocols::quic::wire::ShortHeaderRef;
 
     let packet = [0x40, 0xff, 0x01, 0x9a];
     let view = ShortHeaderRef::parse_v1(&packet, 2).unwrap();
@@ -123,7 +121,7 @@ fn short_header_uses_connection_context_without_copying() {
 
 #[test]
 fn restores_truncated_packet_number_through_sdk() {
-    use sdk_lattice::quic::model::{PacketNumber, PacketNumberWidth};
+    use sdk_lattice::protocols::quic::model::{PacketNumber, PacketNumberWidth};
 
     let (number, rest) = PacketNumber::decode(
         &[0x02, 0x10],
@@ -137,7 +135,7 @@ fn restores_truncated_packet_number_through_sdk() {
 
 #[test]
 fn reads_handshake_data_through_the_sdk_frame_facade() {
-    use sdk_lattice::quic::wire::FrameRef;
+    use sdk_lattice::protocols::quic::wire::FrameRef;
 
     let packet = [6, 0, 1, 0x16, 1];
     let (frame, suffix) = FrameRef::parse(&packet).unwrap();

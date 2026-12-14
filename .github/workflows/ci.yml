@@ -59,4 +59,6 @@ jobs:
 
       - name: Check facade feature forwarding
         if: runner.os == 'Linux'
-        run: python3 tools/check_feature_forwarding.py
+        run: |
+          python3 tools/check_feature_forwarding.py
+          python3 tools/check_facade_visibility.py

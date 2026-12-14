@@ -9,16 +9,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-use sdk_lattice::{
-    http::{
-        http1::Http1Client,
-        model::{Method, Request, RequestTarget, Response, Version},
-        platform::{DirectDriver, HttpClient, OpenedStream, StreamProvider},
-    },
-    runtime::{
-        io::{AsyncRead, AsyncWrite},
-        runtime::timer::Clock,
-    },
+use async_lattice::{
+    io::{AsyncRead, AsyncWrite},
+    runtime::timer::Clock,
+};
+use sdk_lattice::protocols::http::{
+    http1::Http1Client,
+    model::{Method, Request, RequestTarget, Response, Version},
+    platform::{DirectDriver, HttpClient, OpenedStream, StreamProvider},
 };
 
 struct FixedClock(Instant);
@@ -165,7 +163,7 @@ fn sdk_native_runtime_can_drive_socket_io_without_a_second_runtime() -> io::Resu
         os::unix::net::UnixStream,
     };
 
-    let mut runtime = sdk_lattice::runtime::native::Runtime::new()?;
+    let mut runtime = async_lattice::native::Runtime::new()?;
     let (reader, mut peer) = UnixStream::pair()?;
     reader.set_nonblocking(true)?;
     let reader = runtime.handle().reactor().register(reader)?;
@@ -186,15 +184,13 @@ fn sdk_native_runtime_can_drive_socket_io_without_a_second_runtime() -> io::Resu
 #[cfg(feature = "https")]
 mod https {
     use super::*;
-    use sdk_lattice::{
-        http::http1::TlsProvider,
-        tls::{
-            model::TlsVersion,
-            platform::{ClientHandshake, DuplexTlsSession, TlsSession},
-        },
-        transport::platform::{TcpConnection, TcpConnector},
-    };
+    use sdk_lattice::protocols::http::http1::TlsProvider;
     use std::{future::Ready, net::SocketAddr};
+    use tls_lattice::{
+        model::TlsVersion,
+        platform::{ClientHandshake, DuplexTlsSession, TlsSession},
+    };
+    use transport_lattice::platform::{TcpConnection, TcpConnector};
 
     struct Connection(Arc<Mutex<Exchange>>, SocketAddr);
 
@@ -301,7 +297,7 @@ mod https {
     #[cfg(feature = "dns-lattice-http")]
     #[test]
     fn native_doh_uses_the_sdk_https_client_and_keeps_its_deadline() {
-        use sdk_lattice::dns::{
+        use sdk_lattice::protocols::dns::{
             core::Error as DnsError,
             upstream::{DohTransport, LatticeDohTransport},
         };

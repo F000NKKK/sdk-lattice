@@ -8,6 +8,17 @@ One SDK dependency exposes Async, Transport, TLS, HTTP, Net, Tunnel, DNS,
 Flow, Link, IP and QUIC Lattice.
 The development workspace requires Rust 1.100 or newer.
 
+## API layout
+
+- `sdk_lattice::protocols`: `http`, `dns`, `tls`, `quic`.
+- `sdk_lattice::network`: `link`, `ip`, `transport`, `net`, `tunnel`.
+- `sdk_lattice::runtime`: async I/O and runtime utilities.
+- `sdk_lattice::policy::flow`: traffic policies and snapshots.
+
+Each module appears only with its feature. For example,
+`features = ["http"]` exposes `sdk_lattice::protocols::http`
+without exposing the lower-layer modules.
+
 ## Feature groups
 
 | Feature | Exposes |
@@ -18,7 +29,7 @@ The development workspace requires Rust 1.100 or newer.
 | `transport` | Canonical transport types, codecs and provider traits |
 | `transport-native` | Native Transport Lattice provider (Linux at this pin) |
 | `http` | HTTP messages and contracts, without a protocol engine |
-| `http1` | Explicit one-shot HTTP/1.1 provider; enables `http` and `transport` |
+| `http1` | Explicit one-shot HTTP/1.1 provider; enables the `http` API |
 | `http2` | HTTP/2 frames, settings, flow control, stream state and HPACK (not an HTTP/2 network client) |
 | `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
 | `tls` | TLS handshake and session contracts, without a TLS engine |
@@ -42,6 +53,12 @@ The development workspace requires Rust 1.100 or newer.
 With `https`, supply a TLS backend configured to verify the peer identity
 and trust roots. The SDK does not select a backend, load roots, or fall back
 to plaintext when the handshake fails.
+
+Selecting `http` brings Async, Transport, IP and Link Lattice into the
+build without exporting those modules from the SDK. Use explicit
+`runtime`, `transport`, `ip` or `link` to access their APIs. Likewise,
+`https` uses TLS internally but only `tls` (or its explicit provider
+features) opens the TLS facade.
 
 No feature is enabled by default. The SDK preserves lower-layer type
 identity and does not choose an executor, open connections, or start a

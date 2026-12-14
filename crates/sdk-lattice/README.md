@@ -13,3 +13,7 @@ tun-rs runtime. Use `dns` for the canonical DNS facade, and opt into provider or
 features independently. Use `flow` for policy evaluation and versioned
 snapshots without OS changes. Use `link` and `ip` for their canonical packet
 views. No SDK features are enabled by default.
+
+Use `sdk_lattice::protocols`, `sdk_lattice::network`,
+`sdk_lattice::runtime`, or `sdk_lattice::policy` with the corresponding
+feature. Implicit dependencies do not expose additional SDK modules.

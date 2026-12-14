@@ -1,6 +1,6 @@
 #![cfg(feature = "net")]
 
-use sdk_lattice::net::{
+use sdk_lattice::network::net::{
     Ipv4Address, Ipv4Network, Ipv4PrefixLength,
     model::Network,
     mutation::{Mutation, MutationPlan, RouteConfig},
@@ -21,7 +21,7 @@ fn build_route_plan_from_sdk_types_without_opening_a_backend() {
 #[cfg(feature = "net-async")]
 #[test]
 fn poll_net_events_from_sdk_without_a_runtime_or_os_subscription() {
-    use sdk_lattice::net::{
+    use sdk_lattice::network::net::{
         Error,
         backend::AsyncEventReceiver,
         monitoring::{Event, EventFilter},

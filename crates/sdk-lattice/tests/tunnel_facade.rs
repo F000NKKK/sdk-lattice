@@ -1,6 +1,6 @@
 #![cfg(feature = "tunnel")]
 
-use sdk_lattice::tunnel::{Capability, CapabilityProvider, Tunnel};
+use sdk_lattice::network::tunnel::{Capability, CapabilityProvider, Tunnel};
 
 struct Local;
 
@@ -18,7 +18,7 @@ fn tunnel_backend_contract_is_available_without_opening_a_device() {
 #[cfg(any(feature = "tunnel-async-io", feature = "tunnel-tokio"))]
 #[test]
 fn selected_async_tunnel_option_exposes_packet_pool() {
-    use sdk_lattice::tunnel::PacketPool;
+    use sdk_lattice::network::tunnel::PacketPool;
     let pool = PacketPool::new(2, 1500).unwrap();
     assert_eq!(
         (pool.slots(), pool.buf_len(), pool.available()),
@@ -26,6 +26,6 @@ fn selected_async_tunnel_option_exposes_packet_pool() {
     );
     assert!(matches!(
         PacketPool::new(0, 1500),
-        Err(sdk_lattice::tunnel::Error::InvalidState)
+        Err(sdk_lattice::network::tunnel::Error::InvalidState)
     ));
 }

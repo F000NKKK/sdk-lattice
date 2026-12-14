@@ -1,6 +1,6 @@
 #![cfg(feature = "dns")]
 
-use sdk_lattice::dns::model::{Message, RecordType};
+use sdk_lattice::protocols::dns::model::{Message, RecordType};
 
 #[test]
 fn dns_message_round_trips_through_the_sdk_facade() {
@@ -16,18 +16,16 @@ fn dns_message_round_trips_through_the_sdk_facade() {
 #[cfg(all(feature = "dns-native-transport", target_os = "linux"))]
 #[test]
 fn native_dns_and_sdk_transport_share_a_provider_without_tokio() -> std::io::Result<()> {
-    use sdk_lattice::{
-        dns::{
-            core::Error,
-            upstream::{SplitStreamProvider, TcpBackendConfig, TransportTcpProvider},
-        },
-        runtime::native::Runtime,
-        transport::NativeProvider,
+    use async_lattice::native::Runtime;
+    use sdk_lattice::protocols::dns::{
+        core::Error,
+        upstream::{SplitStreamProvider, TcpBackendConfig, TransportTcpProvider},
     };
     use std::{
         sync::Arc,
         time::{Duration, Instant},
     };
+    use transport_lattice::NativeProvider;
 
     let mut runtime = Runtime::new()?;
     let handle = runtime.handle();
