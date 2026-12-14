@@ -82,6 +82,9 @@ jobs:
       - name: Verify named HTTPS backends against a local TLS peer
         run: cargo test -p sdk-lattice --no-default-features --features https-tls-ring,https-tls-aws-lc,${{ matrix.platform }} --test https_profiles
 
+      - name: Verify native DNS without the generic runtime feature
+        run: cargo test -p sdk-lattice --no-default-features --features dns-lattice-transport,${{ matrix.platform }} --test dns_facade
+
       - name: Verify native HTTP/2 exchange
         run: cargo test -p sdk-lattice --no-default-features --features http2,${{ matrix.platform }} --test native_http2
 
