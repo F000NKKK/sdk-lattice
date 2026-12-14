@@ -74,8 +74,7 @@ fn native_wintun_runs_on_an_sdk_worker_and_rearms_after_cancellation() {
     // SAFETY: the test operator supplies the trusted Wintun 0.14.1 DLL;
     // CI downloads it from the official site.
     let backend =
-        unsafe { WindowsBackend::with_reactor(worker.reactor().clone(), Path::new(&dll)) }
-            .unwrap();
+        unsafe { WindowsBackend::with_reactor(worker.reactor().clone(), Path::new(&dll)) }.unwrap();
     let tunnel = Tunnel::new(backend);
     assert!(tunnel.capabilities().contains(Capability::NATIVE_ASYNC));
     assert!(!tunnel.capabilities().contains(Capability::TAP_DEVICES));
@@ -94,7 +93,10 @@ fn native_wintun_runs_on_an_sdk_worker_and_rearms_after_cancellation() {
         for _ in 0..2 {
             let stop = Instant::now() + Duration::from_secs(3);
             loop {
-                assert!(Instant::now() < stop, "could not observe an empty Wintun ring");
+                assert!(
+                    Instant::now() < stop,
+                    "could not observe an empty Wintun ring"
+                );
                 let mut lens = [0];
                 let mut bufs = [packet.as_mut_slice()];
                 match timeout_at(
