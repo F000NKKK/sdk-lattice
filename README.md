@@ -23,8 +23,7 @@ without exposing the lower-layer modules.
 
 Use `features = ["http1", "linux"]` (or `windows`, `macos`) to forward the
 platform choice through the selected components without exposing lower-layer
-SDK modules. The native Async and Transport implementations currently exist
-only on Linux. See [platform selection](FEATURES.md#platform-selection).
+SDK modules. Native Async and Transport implementations exist on Linux, Windows and macOS. See [platform selection](FEATURES.md#platform-selection).
 
 ## Feature groups
 
@@ -32,12 +31,12 @@ only on Linux. See [platform selection](FEATURES.md#platform-selection).
 | --- | --- |
 | `runtime` | Portable Async Lattice I/O traits, tasks and timers |
 | `runtime-test-support` | Async Lattice utilities for deterministic tests |
-| `native-async` | Native reactor exposed by the pinned Async Lattice revision (Linux) |
+| `native-async` | Native reactor exposed by the pinned Async Lattice revision |
 | `transport` | Canonical transport types, codecs and provider traits |
-| `transport-native` | Native Transport Lattice provider (Linux at this pin) |
+| `transport-native` | Native Transport Lattice provider on the selected OS |
 | `http` | HTTP messages and contracts, without a protocol engine |
 | `http1` | Explicit one-shot HTTP/1.1 provider; enables the `http` API |
-| `http2` | HTTP/2 frames, settings, flow control, stream state and HPACK (not an HTTP/2 network client) |
+| `http2` | HTTP/2 one-shot client, frames, settings, flow control, stream state and HPACK |
 | `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
 | `tls` | TLS handshake and session contracts, without a TLS engine |
 | `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |
@@ -73,8 +72,7 @@ identity and does not choose an executor, open connections, or start a
 task by itself. The HTTP/1 backend comes from HTTP Lattice and can be
 swapped at the provider boundary. This revision uses the native bounded
 HTTP Lattice codec. That path does not require Hyper, Tokio, or async-io;
-compatibility options below may bring their own runtime. Selecting `native-async` does not supply a native TCP
-provider on every OS. Net uses the selected OS backend; enabling the
+compatibility options below may bring their own runtime. The native Async and Transport providers are available on all three supported operating systems. Net uses the selected OS backend; enabling the
 feature does not open or modify anything until the application requests it.
 
 When using tun-rs, choose at most one tunnel runtime option. Use a named
@@ -88,7 +86,7 @@ options (`dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-dot`,
 DoT/DoH/DoQ, choose `dns-tls-ring` or `dns-tls-aws-lc`; for the shared
 TLS Lattice transport, use `dns-lattice-tls-ring` or
 `dns-lattice-tls-aws-lc` if you want its optional Rustls backend. The
-pinned native DNS transport provider is implemented on Linux.
+pinned native DNS transport provider uses cross-platform Transport Lattice.
 
 See [Feature and backend selection](FEATURES.md) for all components and extension rules.
 

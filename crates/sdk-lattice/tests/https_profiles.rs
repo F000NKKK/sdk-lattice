@@ -1,6 +1,13 @@
 #![cfg(all(
-    target_os = "linux",
-    feature = "transport-native",
+    any(
+        all(target_os = "linux", feature = "linux"),
+        all(target_os = "windows", feature = "windows"),
+        all(target_os = "macos", feature = "macos"),
+        all(
+            feature = "transport-native",
+            any(target_os = "linux", target_os = "windows", target_os = "macos")
+        )
+    ),
     any(feature = "https-tls-ring", feature = "https-tls-aws-lc")
 ))]
 

@@ -8,15 +8,15 @@ to import `sdk_lattice::network::transport` directly.
 
 | SDK area | Base and public API | Extensions and backend choices | Limits |
 | --- | --- | --- | --- |
-| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness for Linux at this revision; test support is not a backend. |
+| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness on Linux, Windows and macOS; test support is not a backend. |
 | Link | `link` → `network::link` | None | Ethernet models and codecs, not packet capture. |
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
-| Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP provider is Linux-only at this revision. |
+| Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
 | Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs`; optional `tunnel-async-io` or `tunnel-tokio` | Use at most one runtime adapter with tun-rs. The SDK cannot make that upstream combination additive. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
-| HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 exposes wire/message primitives, not an end-to-end client; the HTTPS constructors are HTTP/1.1. HPACK also works independently. |
-| DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Compatibility providers: `dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-tls-ring`, `dns-tls-aws-lc`, `dns-dot`, `dns-doh`, `dns-doq`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. The compatibility providers are explicit, not defaults. |
+| HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 supports one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. |
+| DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Compatibility providers: `dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-tls-ring`, `dns-tls-aws-lc`, `dns-dot`, `dns-doh`, `dns-doq`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. The compatibility providers are legacy and scheduled for removal before the first SDK release. |
 | QUIC | `quic` → `protocols::quic` | None yet | Wire/model/provider contracts only; no handshake, network engine, or HTTP/3. |
 | Flow | `flow` → `policy::flow` | None | Compiles and evaluates rules; no OS actions. |
 
@@ -31,9 +31,9 @@ an otherwise unused dependency. Each library forwards the selection to
 its own runtime or transport dependencies; no per-component OS flags
 are needed at the application boundary.
 
-Native Async and Transport backends currently exist only on Linux.
-Windows and macOS select the portable contracts in those libraries;
-they do not imply an implemented native reactor or socket provider.
+Native Async and Transport backends are available on Linux (epoll),
+Windows (WSAPoll) and macOS (kqueue). The selected target controls
+which system backend is built. No third-party executor is required.
 Net uses target-specific backends on the three OSes. Tunnel selects the
 existing tun-rs backend when a platform is requested, but does not choose
 an async runtime. TLS crypto providers remain explicit. Link, IP and Flow
@@ -64,6 +64,6 @@ separately only if you want to use the TLS facade directly. Enable
    when multiple implementations are built; a Cargo feature should never
    silently override another provider. When upstream forbids coexistence,
    document the combination and test each profile independently.
-4. Keep alternative runtimes off by default. Check the minimal build,
+4. Use Async Lattice for all new I/O; legacy external runtime integrations must be removed before the first SDK release. Check the minimal build,
    the individual extension, the named composition, and that unrelated
    facade paths still fail to import. Mark target support explicitly.

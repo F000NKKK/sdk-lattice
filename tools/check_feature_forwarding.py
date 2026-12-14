@@ -107,9 +107,23 @@ def check_platform_selection():
             assert sdk_features == public | {platform}, (features, sdk_features)
             for name, selected in direct.items():
                 assert platform in selected, (features, name, selected)
-            if capability == "http1" and platform == "linux":
-                for name in ("async-lattice", "transport-lattice"):
-                    assert "native" in direct[name], (features, name)
+            if capability == "http1":
+                graph = subprocess.check_output(
+                    ["cargo", "tree", "-p", "sdk-lattice",
+                     "--no-default-features", "--features", features,
+                     "--target", target, "--edges", "normal",
+                     "--prefix", "none", "--format", "{p}"],
+                    cwd=WORKSPACE, text=True,
+                )
+                packages = {line.split()[0] for line in graph.splitlines()}
+                backend = "darwin" if platform == "macos" else platform
+                for layer in ("async", "transport"):
+                    assert f"{layer}-lattice-backend-{backend}" in packages, (features, packages)
+                    for other in {"linux", "windows", "darwin"} - {backend}:
+                        assert f"{layer}-lattice-backend-{other}" not in packages, (features, packages)
+                assert not packages & {"tokio", "async-io", "async-std", "smol", "async-executor"}, (
+                    features, packages,
+                )
             if capability == "tunnel":
                 assert "tun-rs" in direct["tunnel-lattice"], (features, direct)
     print("Checked platform-only, HTTP/1, Net and Tunnel profiles on Linux, Windows and macOS.")

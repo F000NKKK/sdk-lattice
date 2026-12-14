@@ -71,8 +71,10 @@ jobs:
 
 
       - name: Verify named HTTPS backends against a local TLS peer
-        if: runner.os == 'Linux'
-        run: cargo test -p sdk-lattice --features https-tls-ring,https-tls-aws-lc,transport-native --test https_profiles
+        run: cargo test -p sdk-lattice --no-default-features --features https-tls-ring,https-tls-aws-lc,${{ matrix.platform }} --test https_profiles
+
+      - name: Verify native HTTP/2 exchange
+        run: cargo test -p sdk-lattice --no-default-features --features http2,${{ matrix.platform }} --test native_http2
 
       - name: Check facade feature forwarding
         if: runner.os == 'Linux'

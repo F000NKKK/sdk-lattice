@@ -5,7 +5,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-/// Async primitives and optionally native Linux readiness.
+/// Async primitives and optionally native platform readiness.
 #[cfg(feature = "runtime")]
 pub use async_lattice as runtime;
 
