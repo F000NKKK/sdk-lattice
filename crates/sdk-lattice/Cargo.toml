@@ -29,6 +29,8 @@ tls = ["dep:async-lattice", "dep:tls-lattice"]
 tls-ring = ["tls", "tls-lattice/rustls-ring"]
 tls-aws-lc = ["tls", "tls-lattice/rustls-aws-lc"]
 https = ["http1", "dep:tls-lattice", "http-lattice/tls"]
+https-tls-ring = ["https", "tls-lattice/rustls-ring"]
+https-tls-aws-lc = ["https", "tls-lattice/rustls-aws-lc"]
 
 net = ["dep:net-lattice"]
 net-async = ["net", "net-lattice/async"]

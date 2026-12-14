@@ -35,6 +35,7 @@ without exposing the lower-layer modules.
 | `tls` | TLS handshake and session contracts, without a TLS engine |
 | `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |
 | `https` | HTTP/1.1 TLS provider over an explicitly supplied handshake |
+| `https-tls-ring` / `https-tls-aws-lc` | Named HTTPS constructors with explicit trust, without exposing TLS facade |
 | `net` | OS network inspection, configuration and synchronous monitoring |
 | `net-async` | Net Lattice asynchronous monitoring; enables `net` |
 | `tunnel` | Tunnel contracts and device models, no backend |
@@ -81,6 +82,8 @@ DoT/DoH/DoQ, choose `dns-tls-ring` or `dns-tls-aws-lc`; for the shared
 TLS Lattice transport, use `dns-lattice-tls-ring` or
 `dns-lattice-tls-aws-lc` if you want its optional Rustls backend. The
 pinned native DNS transport provider is implemented on Linux.
+
+See [Feature and backend selection](FEATURES.md) for all components and extension rules.
 
 ## The Lattice ecosystem
 

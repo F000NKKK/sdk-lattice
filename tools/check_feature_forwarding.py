@@ -2,6 +2,7 @@
 """Check that integrated facade options map to the pinned Lattice packages."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -44,6 +45,11 @@ def main():
         if unexpected:
             errors.append(f"{name}: unsupported switches: {', '.join(sorted(unexpected))}")
         checked += len(upstream)
+    guide = (WORKSPACE / "FEATURES.md").read_text(encoding="utf-8")
+    described = set(re.findall(r"`([a-z0-9-]+)`", guide))
+    undocumented = set(sdk["features"]) - {"default"} - described
+    if undocumented:
+        errors.append("SDK features missing from FEATURES.md: " + ", ".join(sorted(undocumented)))
     if sdk["features"].get("default"):
         errors.append("SDK defaults must stay empty")
     if errors:

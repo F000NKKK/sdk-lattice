@@ -57,6 +57,10 @@ jobs:
         run: cargo doc --no-deps --workspace --no-default-features --features "$FEATURES"
 
 
+      - name: Verify named HTTPS backends against a local TLS peer
+        if: runner.os == 'Linux'
+        run: cargo test -p sdk-lattice --features https-tls-ring,https-tls-aws-lc,transport-native --test https_profiles
+
       - name: Check facade feature forwarding
         if: runner.os == 'Linux'
         run: |

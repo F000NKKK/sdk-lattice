@@ -1,0 +1,49 @@
+# SDK features, extensions, and backends
+
+The SDK starts with no features. A base feature opens the corresponding
+public module. A protocol extension or named backend enables only the code
+it needs and its own module, not unrelated lower-layer SDK modules. For
+example, `http1` is enough for the HTTP/1.1 client API; add `transport` only
+to import `sdk_lattice::network::transport` directly.
+
+| SDK area | Base and public API | Extensions and backend choices | Limits |
+| --- | --- | --- | --- |
+| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness for Linux and macOS at this revision; test support is not a backend. |
+| Link | `link` → `network::link` | None | Ethernet models and codecs, not packet capture. |
+| IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
+| Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP provider is Linux-only at this revision. |
+| Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
+| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs`; optional `tunnel-async-io` or `tunnel-tokio` | Use at most one runtime adapter with tun-rs. The SDK cannot make that upstream combination additive. |
+| TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
+| HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 exposes wire/message primitives, not an end-to-end client; the HTTPS constructors are HTTP/1.1. HPACK also works independently. |
+| DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Compatibility providers: `dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-tls-ring`, `dns-tls-aws-lc`, `dns-dot`, `dns-doh`, `dns-doq`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. The compatibility providers are explicit, not defaults. |
+| QUIC | `quic` → `protocols::quic` | None yet | Wire/model/provider contracts only; no handshake, network engine, or HTTP/3. |
+| Flow | `flow` → `policy::flow` | None | Compiles and evaluates rules; no OS actions. |
+
+## Choosing an HTTPS backend
+
+- `https`: use your own handshake implementation (no selected crypto).
+- `https-tls-ring`: `protocols::http::https::ring` constructs a Ring client.
+- `https-tls-aws-lc`: `protocols::http::https::aws_lc` constructs an AWS-LC client.
+
+Each constructor takes a caller-provided TCP connector and deadline clock.
+It verifies the supplied peer name against the supplied DER trust anchors and
+offers HTTP/1.1 ALPN. There is no automatic trust-store loading, plaintext
+fallback or global provider selection. Enable `tls-ring` or `tls-aws-lc`
+separately only if you want to use the TLS facade directly. Enable
+`runtime` and `transport` separately to work with those lower-layer APIs.
+
+## Adding an extension or backend
+
+1. Put shared semantics and codecs in the owning protocol crate. Add a
+   backend only at the existing I/O or crypto contract; the SDK composes it.
+2. Name a single component option `<component>-<option>`, and a named
+   cross-layer profile `<capability>-<backend-kind>-<backend>` when it offers
+   a usable entry point. Do not add a flag for an unimplemented capability.
+3. Use a scoped module or constructor. Backend selection must be explicit
+   when multiple implementations are built; a Cargo feature should never
+   silently override another provider. When upstream forbids coexistence,
+   document the combination and test each profile independently.
+4. Keep alternative runtimes off by default. Check the minimal build,
+   the individual extension, the named composition, and that unrelated
+   facade paths still fail to import. Mark target support explicitly.

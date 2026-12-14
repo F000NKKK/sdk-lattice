@@ -105,6 +105,10 @@ def main():
             stack + ["protocols::tls", "protocols::http"],
             LOWER | {"tls-lattice", "http-lattice"},
         )
+        check(
+            root, "https-tls-ring", "protocols::http::https::ring",
+            stack + ["protocols::tls"], LOWER | {"tls-lattice"},
+        )
         check(root, "quic", "protocols::quic", stack, LOWER)
         check_complete_facade(root)
     print("Private SDK dependencies remain hidden unless their own features are selected.")

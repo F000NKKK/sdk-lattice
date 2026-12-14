@@ -14,7 +14,15 @@ pub use async_lattice as runtime;
 pub mod protocols {
     /// HTTP messages and provider contracts, plus explicitly selected codecs.
     #[cfg(feature = "http")]
-    pub use http_lattice as http;
+    pub mod http {
+        pub use http_lattice::*;
+
+        /// HTTPS constructors with an explicit crypto backend and trust anchors.
+        #[cfg(any(feature = "https-tls-ring", feature = "https-tls-aws-lc"))]
+        pub mod https {
+            pub use crate::https_client::*;
+        }
+    }
 
     /// TLS session metadata and provider contracts; crypto engines are opt-in.
     #[cfg(feature = "tls")]
@@ -65,3 +73,6 @@ pub mod policy {
     /// Runtime-independent policy compilation, matching and immutable snapshots.
     pub use flow_lattice as flow;
 }
+
+#[cfg(any(feature = "https-tls-ring", feature = "https-tls-aws-lc"))]
+mod https_client;

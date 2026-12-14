@@ -28,6 +28,7 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `tls` | Контракты рукопожатия и сессии без TLS-бэкенда |
 | `tls-ring` / `tls-aws-lc` | Явный выбор криптопровайдера Rustls |
 | `https` | HTTP/1.1 поверх явно переданного TLS-провайдера |
+| `https-tls-ring` / `https-tls-aws-lc` | Конструкторы HTTPS с явным доверием, без открытия TLS API |
 | `net` | Инспекция, настройка и синхронный мониторинг сети ОС |
 | `net-async` | Асинхронный мониторинг Net Lattice; включает `net` |
 | `tunnel` | Модели и контракты туннелей без бэкенда |
@@ -92,3 +93,5 @@ Net Lattice и DNS Lattice выпустили стабильные версии 
 ## Лицензия
 
 Распространяется под [Mozilla Public License 2.0](LICENSE).
+
+[Все фичи, расширения и бэкенды](FEATURES.md).
