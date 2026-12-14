@@ -14,3 +14,12 @@ impl CapabilityProvider for Local {
 fn tunnel_backend_contract_is_available_without_opening_a_device() {
     assert!(Tunnel::new(Local).capabilities().is_empty());
 }
+
+#[cfg(all(feature = "linux", feature = "runtime", target_os = "linux"))]
+#[test]
+fn native_tunnel_uses_the_same_reactor_type_as_the_sdk_runtime() {
+    let runtime = sdk_lattice::runtime::native::Runtime::new().unwrap();
+    let tunnel = Tunnel::with_reactor(runtime.handle().reactor().clone());
+    assert!(tunnel.capabilities().contains(Capability::NATIVE_ASYNC));
+    assert!(tunnel.capabilities().contains(Capability::MULTI_QUEUE));
+}

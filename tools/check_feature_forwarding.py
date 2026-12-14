@@ -136,7 +136,21 @@ def check_platform_selection():
                     features, packages,
                 )
             if capability == "tunnel":
-                assert "tun-rs" in direct["tunnel-lattice"], (features, direct)
+                selected = direct["tunnel-lattice"]
+                if platform == "linux":
+                    assert "async" in selected and "tun-rs" not in selected, (features, direct)
+                    graph = subprocess.check_output(
+                        ["cargo", "tree", "-p", "sdk-lattice",
+                         "--no-default-features", "--features", features,
+                         "--target", target, "--edges", "normal",
+                         "--prefix", "none", "--format", "{p}"],
+                        cwd=WORKSPACE, text=True,
+                    )
+                    packages = {line.split()[0] for line in graph.splitlines()}
+                    assert {"tunnel-lattice-backend-linux", "async-lattice-backend-linux"} <= packages
+                    assert not packages & (FORBIDDEN_RUNTIMES | {"tun-rs"}), (features, packages)
+                else:
+                    assert "tun-rs" in selected, (features, direct)
         # Even enabling all public SDK options must not introduce another runtime.
         graph = subprocess.check_output(
             ["cargo", "tree", "-p", "sdk-lattice", "--all-features",

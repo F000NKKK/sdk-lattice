@@ -85,6 +85,10 @@ jobs:
       - name: Verify native DNS without the generic runtime feature
         run: cargo test -p sdk-lattice --no-default-features --features dns-lattice-transport,${{ matrix.platform }} --test dns_facade
 
+      - name: Verify native Linux Tunnel facade
+        if: runner.os == 'Linux'
+        run: cargo test -p sdk-lattice --no-default-features --features tunnel,runtime,linux --test tunnel_facade
+
       - name: Verify native HTTP/2 exchange
         run: cargo test -p sdk-lattice --no-default-features --features http2,${{ matrix.platform }} --test native_http2
 
