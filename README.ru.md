@@ -49,6 +49,7 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `http` | HTTP-модели и контракты без протокольного движка |
 | `http1` | Явный HTTP/1.1-бэкенд открывает API `http` |
 | `http2` | HTTP/2-клиент для одиночных запросов, кадры, управление потоком и HPACK |
+| `http2-server` | Сервер HTTP/2: один обмен на принятом соединении |
 | `http-hpack` | Кодеки HPACK отдельно, без включения HTTP/2 |
 | `tls` | Контракты рукопожатия и сессии без TLS-бэкенда |
 | `tls-ring` / `tls-aws-lc` | Явный выбор криптопровайдера Rustls |
@@ -62,11 +63,13 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `dns-lattice-transport` / `dns-native-transport` | Общий и нативный провайдеры Transport Lattice |
 | `dns-lattice-tls` | DNS через переданное приложением рукопожатие TLS Lattice |
 | `dns-lattice-http` | DNS-over-HTTPS POST через общий клиент HTTP Lattice, без Tokio |
+| `dns-lattice-http2` | Входящий DoH/2 с обязательным ALPN h2, без открытия фасада HTTP |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Отдельные возможности DNSSEC |
 | `flow` | Компиляция политик и неизменяемые снимки правил без изменений ОС |
 | `link` | Представления Ethernet-кадров и типы канального уровня |
 | `ip` | Представления пакетов IPv4/IPv6 и типы адресов |
 | `quic` | Идентификаторы, разбор заголовков и кадров, контракты QUIC без движка |
+| `quic-tls-ring`, `quic-tls-aws-lc` | Защита пакетов QUIC через Ring или AWS-LC, без открытия фасада TLS |
 
 Фича `http` добавляет Async, Transport, IP и Link Lattice в зависимости,
 но не открывает их модули в SDK. Для прямого доступа укажите

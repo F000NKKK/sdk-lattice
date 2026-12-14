@@ -62,6 +62,7 @@ transport = ["dep:async-lattice", "dep:transport-lattice", "dep:link-lattice", "
 transport-native = ["transport", "async-lattice/native", "transport-lattice/native"]
 http = ["dep:http-lattice", "dep:async-lattice", "dep:transport-lattice", "dep:link-lattice", "dep:ip-lattice"]
 http2 = ["http", "http-lattice/http2"]
+http2-server = ["http2", "http-lattice/http2-server"]
 http-hpack = ["http", "http-lattice/hpack"]
 http1 = ["http", "http-lattice/http1"]
 
@@ -85,6 +86,7 @@ dns-lattice-transport = ["dns", "dns-lattice/lattice-transport", "dep:async-latt
 dns-native-transport = ["dns-lattice-transport", "dns-lattice/native-transport", "async-lattice/native", "transport-lattice/native"]
 dns-lattice-tls = ["dns-lattice-transport", "dns-lattice/lattice-tls", "dep:tls-lattice"]
 dns-lattice-http = ["dns-lattice-tls", "dns-lattice/lattice-http", "http-lattice/tls"]
+dns-lattice-http2 = ["dns-lattice-http", "dns-lattice/lattice-http2"]
 dns-lattice-tls-ring = ["dns-lattice-tls", "dns-lattice/lattice-tls-ring", "tls-lattice/rustls-ring"]
 dns-lattice-tls-aws-lc = ["dns-lattice-tls", "dns-lattice/lattice-tls-aws-lc", "tls-lattice/rustls-aws-lc"]
 
@@ -94,6 +96,8 @@ link = ["dep:link-lattice"]
 ip = ["dep:ip-lattice"]
 
 quic = ["dep:quic-lattice", "dep:async-lattice", "dep:transport-lattice", "dep:link-lattice", "dep:ip-lattice"]
+quic-tls-ring = ["quic", "quic-lattice/tls-rustls-ring"]
+quic-tls-aws-lc = ["quic", "quic-lattice/tls-rustls-aws-lc"]
 
 [dependencies]
 async-lattice = { workspace = true, optional = true }

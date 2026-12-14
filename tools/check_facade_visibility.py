@@ -109,7 +109,21 @@ def main():
             root, "https-tls-ring", "protocols::http::https::ring",
             stack + ["protocols::tls"], LOWER | {"tls-lattice"},
         )
+        check(
+            root, "http2-server", "protocols::http::http2::server::serve_one_until",
+            stack + ["protocols::tls"], LOWER,
+        )
+        check(
+            root, "dns-lattice-http2", "protocols::dns::server::NativeDohListenerSettings",
+            stack + ["protocols::tls", "protocols::http"],
+            LOWER | {"tls-lattice", "http-lattice"},
+        )
         check(root, "quic", "protocols::quic", stack, LOWER)
+        for feature in ("quic-tls-ring", "quic-tls-aws-lc"):
+            check(
+                root, feature, "protocols::quic::platform::packet::RustlsPacketSealer",
+                stack + ["protocols::tls", "protocols::http"], LOWER,
+            )
         check_complete_facade(root)
     print("Private SDK dependencies remain hidden unless their own features are selected.")
 

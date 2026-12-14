@@ -31,7 +31,7 @@ jobs:
           - os: macos-latest
             platform: macos
     env:
-      FEATURES: runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,tunnel-tun-rs,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,http2,http-hpack
+      FEATURES: runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,tunnel-tun-rs,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,quic-tls-ring,quic-tls-aws-lc,http2,http2-server,dns-lattice-http2,http-hpack
     steps:
       - uses: actions/checkout@v7
 

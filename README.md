@@ -62,6 +62,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `http` | HTTP messages and contracts, without a protocol engine |
 | `http1` | Explicit one-shot HTTP/1.1 provider; enables the `http` API |
 | `http2` | HTTP/2 one-shot client, frames, settings, flow control, stream state and HPACK |
+| `http2-server` | HTTP/2 server: one exchange on an accepted stream |
 | `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
 | `tls` | TLS handshake and session contracts, without a TLS engine |
 | `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |
@@ -75,11 +76,13 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
 | `dns-lattice-http` | DNS-over-HTTPS POST over the shared HTTP Lattice client, without Tokio |
+| `dns-lattice-http2` | Inbound DoH/2 with mandatory h2 ALPN, without exposing the HTTP facade |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Independent DNSSEC support options |
 | `flow` | Compile and evaluate policies; publish immutable snapshots without OS changes |
 | `link` | Ethernet frame views and link-layer types |
 | `ip` | IPv4 and IPv6 packet views and address types |
 | `quic` | QUIC identifiers, header and frame decoding, and provider contracts; no protocol engine |
+| `quic-tls-ring`, `quic-tls-aws-lc` | QUIC packet protection through Ring or AWS-LC, without exposing the TLS facade |
 
 With `https`, supply a TLS backend configured to verify the peer identity
 and trust roots. The SDK does not select a backend, load roots, or fall back
