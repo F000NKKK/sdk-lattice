@@ -306,6 +306,7 @@ fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
         .block_on_until(Instant::now() + timeout, async {
             let provider = NativeProvider::new(clock.reactor().clone());
             let mut pair = None;
+            let mut rejected = Vec::new();
             for _ in 0..8 {
                 let tcp = TcpBind::bind(&provider, "127.0.0.1:0".parse().unwrap())
                     .await
@@ -316,11 +317,21 @@ fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
                         pair = Some((tcp, udp, address));
                         break;
                     }
-                    Err(error) if error.kind() == ErrorKind::AddrInUse => {}
-                    Err(error) => panic!("bind loopback UDP: {error}"),
+                    // Port zero only selects a free *TCP* port. A separate UDP
+                    // reservation can surface as WSAEACCES instead of AddrInUse.
+                    Err(error) if matches!(error.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied) => {
+                        // Keep this TCP listener alive until pairing completes:
+                        // the OS won't offer its port again on the next attempt.
+                        rejected.push((tcp, address, error));
+                    }
+                    Err(error) => panic!("bind loopback UDP at {address}: {error}"),
                 }
             }
-            let (tcp, udp, address) = pair.expect("shared ephemeral TCP and UDP port");
+            let (tcp, udp, address) = pair.unwrap_or_else(|| {
+                let attempts = rejected.iter().map(|(_, address, error)| (*address, error)).collect::<Vec<_>>();
+                panic!("could not bind a shared ephemeral TCP and UDP port: {attempts:?}");
+            });
+            drop(rejected);
             let backend = DatagramBackend::with_transport(
                 UdpBackendConfig { server: address, timeout, bind_addr: None },
                 PoolConfig::new().max_connections(1),
