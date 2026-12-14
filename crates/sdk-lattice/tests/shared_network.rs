@@ -34,6 +34,9 @@ fn native_net_subscription_uses_the_sdk_runtime() {
 
     let mut runtime = Runtime::new().unwrap();
     let lattice = Lattice::connect_with_runtime(runtime.handle()).unwrap();
+    let empty = lattice.watch_async(EventFilter::none()).unwrap();
+    assert_eq!(runtime.task_count(), 0);
+    drop(empty);
     let stream = lattice
         .watch_async(EventFilter::none().interfaces())
         .unwrap();
