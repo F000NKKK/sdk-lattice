@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Native DNS shares one timeout budget across UDP, an EDNS retry and TCP fallback.
+
 ## [0.1.0]
 
 - Initial placeholder release; the SDK is not implemented yet.

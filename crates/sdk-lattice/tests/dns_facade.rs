@@ -280,7 +280,7 @@ fn native_dot_uses_sdk_transport_and_ring_without_runtime_feature() {
     )
 ))]
 #[test]
-fn truncated_udp_retries_over_tcp_through_the_native_sdk_dns_facade() {
+fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
     use async_lattice::{native::Runtime, runtime::oneshot};
     use sdk_lattice::protocols::dns::{
         engine::Resolver,
@@ -327,17 +327,29 @@ fn truncated_udp_retries_over_tcp_through_the_native_sdk_dns_facade() {
                 provider,
                 Arc::clone(&clock),
             )
-            .unwrap();
+            .unwrap()
+            .with_edns_udp_payload_size(1232);
             let request = Message::decode(
                 b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
             )
             .unwrap();
-            let udp_once = async {
+            let udp_exchange = async {
                 let mut bytes = [0; 512];
+                let first = udp.recv_from(&mut bytes).await.unwrap();
+                assert!(!first.truncated);
+                let mut rejected = Message::decode(&bytes[..first.len]).unwrap();
+                assert_eq!(rejected.questions, request.questions);
+                assert!(rejected.edns().unwrap().is_some());
+                rejected.header.qr = true;
+                rejected.header.rcode = Rcode::FormErr;
+                rejected.set_edns(None);
+                udp.send_to(&rejected.encode().unwrap(), first.peer).await.unwrap();
                 let received = udp.recv_from(&mut bytes).await.unwrap();
                 assert!(!received.truncated);
+                assert_eq!(received.peer, first.peer);
                 let mut answer = Message::decode(&bytes[..received.len]).unwrap();
                 assert_eq!(answer.questions, request.questions);
+                assert!(answer.edns().unwrap().is_none());
                 answer.header.qr = true;
                 answer.header.truncated = true;
                 udp.send_to(&answer.encode().unwrap(), received.peer).await.unwrap();
@@ -362,7 +374,7 @@ fn truncated_udp_retries_over_tcp_through_the_native_sdk_dns_facade() {
                 done.send(()).unwrap();
             };
             let ((), (serving, ())) =
-                async_lattice::join!(udp_once, async { async_lattice::join!(tcp_serve, query) });
+                async_lattice::join!(udp_exchange, async { async_lattice::join!(tcp_serve, query) });
             serving.unwrap();
         })
         .unwrap();
