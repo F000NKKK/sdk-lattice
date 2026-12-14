@@ -2,14 +2,15 @@
 
 Application-facing facade for Async, Transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP Lattice, without
 duplicate types or an implicit runtime. Enable `runtime` or `native-async`
-for Async Lattice, `transport` for socket-provider contracts, `http` for
+for Async Lattice; select `linux`, `windows` or `macos` to activate the matching
+backend throughout enabled components; use `transport` for socket-provider contracts, `http` for
 HTTP models and contracts, and `http1` to opt into the HTTP/1 backend.
 Use `tls` for backend-neutral session contracts or `https` for the HTTP/1
 provider with an application-supplied TLS handshake.
 Use `net` for operating-system networking or `net-async` for asynchronous
 change notifications.
-Use `tunnel` for device contracts and opt in to a backend and at most one
-tun-rs runtime. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
+Use `tunnel` for device contracts and `tunnel-tun-rs` for its synchronous
+backend. External async runtimes are not exposed. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
 features independently. Use `flow` for policy evaluation and versioned
 snapshots without OS changes. Use `link` and `ip` for their canonical packet
 views. No SDK features are enabled by default.

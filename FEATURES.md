@@ -13,10 +13,10 @@ to import `sdk_lattice::network::transport` directly.
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
-| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs`; optional `tunnel-async-io` or `tunnel-tokio` | Use at most one runtime adapter with tun-rs. The SDK cannot make that upstream combination additive. |
+| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Synchronous device backend; native async tunnel integration remains pending. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
 | HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 supports one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. |
-| DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Compatibility providers: `dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-tls-ring`, `dns-tls-aws-lc`, `dns-dot`, `dns-doh`, `dns-doq`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. The compatibility providers are legacy and scheduled for removal before the first SDK release. |
+| DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. Native DoQ and HTTP/3 require the QUIC engine; legacy external-runtime adapters are not exposed. |
 | QUIC | `quic` → `protocols::quic` | None yet | Wire/model/provider contracts only; no handshake, network engine, or HTTP/3. |
 | Flow | `flow` → `policy::flow` | None | Compiles and evaluates rules; no OS actions. |
 
@@ -62,8 +62,7 @@ separately only if you want to use the TLS facade directly. Enable
    a usable entry point. Do not add a flag for an unimplemented capability.
 3. Use a scoped module or constructor. Backend selection must be explicit
    when multiple implementations are built; a Cargo feature should never
-   silently override another provider. When upstream forbids coexistence,
-   document the combination and test each profile independently.
-4. Use Async Lattice for all new I/O; legacy external runtime integrations must be removed before the first SDK release. Check the minimal build,
+   silently override another provider. Test each profile independently.
+4. Use Async Lattice for I/O. All public SDK features must compose without external async runtimes. Check the minimal build,
    the individual extension, the named composition, and that unrelated
    facade paths still fail to import. Mark target support explicitly.

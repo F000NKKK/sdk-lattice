@@ -8,8 +8,16 @@ from pathlib import Path
 
 
 WORKSPACE = Path(__file__).resolve().parents[1]
-# This marker is selected by supported Tunnel runtime features, never directly.
-INTERNAL = {"tunnel-lattice": {"async"}}
+# Legacy upstream runtime adapters are deliberately not exposed by the SDK.
+# Remove these exceptions as the owning libraries retire the adapters.
+INTERNAL = {
+    "tunnel-lattice": {"async", "async-io", "tokio"},
+    "dns-lattice": {
+        "tokio-runtime", "async-io", "tls-stream", "tls-aws-lc", "tls-ring",
+        "dot", "doh", "doq",
+    },
+}
+FORBIDDEN_RUNTIMES = {"tokio", "tokio-macros", "async-io", "async-std", "smol", "async-executor"}
 
 
 def main():
@@ -121,12 +129,21 @@ def check_platform_selection():
                     assert f"{layer}-lattice-backend-{backend}" in packages, (features, packages)
                     for other in {"linux", "windows", "darwin"} - {backend}:
                         assert f"{layer}-lattice-backend-{other}" not in packages, (features, packages)
-                assert not packages & {"tokio", "async-io", "async-std", "smol", "async-executor"}, (
+                assert not packages & FORBIDDEN_RUNTIMES, (
                     features, packages,
                 )
             if capability == "tunnel":
                 assert "tun-rs" in direct["tunnel-lattice"], (features, direct)
-    print("Checked platform-only, HTTP/1, Net and Tunnel profiles on Linux, Windows and macOS.")
+        # Even enabling all public SDK options must not introduce another runtime.
+        graph = subprocess.check_output(
+            ["cargo", "tree", "-p", "sdk-lattice", "--all-features",
+             "--target", target, "--edges", "normal",
+             "--prefix", "none", "--format", "{p}"],
+            cwd=WORKSPACE, text=True,
+        )
+        packages = {line.split()[0] for line in graph.splitlines()}
+        assert not packages & FORBIDDEN_RUNTIMES, (platform, packages & FORBIDDEN_RUNTIMES)
+    print("Checked platform selection and runtime isolation on Linux, Windows and macOS.")
 
 if __name__ == "__main__":
     main()

@@ -46,7 +46,6 @@ SDK modules. Native Async and Transport implementations exist on Linux, Windows 
 | `net-async` | Net Lattice asynchronous monitoring; enables `net` |
 | `tunnel` | Tunnel contracts and device models, no backend |
 | `tunnel-tun-rs` | Upstream tun-rs backend, synchronous without a runtime option |
-| `tunnel-async-io` / `tunnel-tokio` | Explicit upstream runtime compatibility options |
 | `dns` | DNS models and resolver/server contracts without selecting a runtime |
 | `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
@@ -67,26 +66,24 @@ build without exporting those modules from the SDK. Use explicit
 `https` uses TLS internally but only `tls` (or its explicit provider
 features) opens the TLS facade.
 
-No feature is enabled by default. The SDK preserves lower-layer type
+No feature is enabled by default. All SDK feature combinations must exclude
+external asynchronous runtimes from the normal dependency graph. The SDK preserves lower-layer type
 identity and does not choose an executor, open connections, or start a
 task by itself. The HTTP/1 backend comes from HTTP Lattice and can be
 swapped at the provider boundary. This revision uses the native bounded
 HTTP Lattice codec. That path does not require Hyper, Tokio, or async-io;
-compatibility options below may bring their own runtime. The native Async and Transport providers are available on all three supported operating systems. Net uses the selected OS backend; enabling the
+the SDK does not expose external runtime adapters. The native Async and Transport providers are available on all three supported operating systems. Net uses the selected OS backend; enabling the
 feature does not open or modify anything until the application requests it.
 
-When using tun-rs, choose at most one tunnel runtime option. Use a named
-feature set, not `--all-features`, which would select both. The pinned
-Tunnel Lattice revision does not yet expose the new native Async Lattice
-tunnel backend. No compatibility runtime is enabled by `tunnel`.
+The SDK exposes the synchronous tun-rs backend. Native asynchronous tunnel
+integration is still pending. No third-party runtime is selectable through
+SDK features.
 
-DNS options forward the pinned DNS Lattice features. Compatibility
-options (`dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-dot`,
-`dns-doh`, `dns-doq`) are explicit. For the legacy encrypted backends
-DoT/DoH/DoQ, choose `dns-tls-ring` or `dns-tls-aws-lc`; for the shared
-TLS Lattice transport, use `dns-lattice-tls-ring` or
-`dns-lattice-tls-aws-lc` if you want its optional Rustls backend. The
-pinned native DNS transport provider uses cross-platform Transport Lattice.
+DNS options use the shared Transport, TLS and HTTP Lattice providers.
+Choose `dns-lattice-tls-ring` or `dns-lattice-tls-aws-lc` for an explicit
+Rustls backend. The native DNS transport uses cross-platform Transport Lattice.
+DoQ and HTTP/3 await the native QUIC engine. Legacy DNS and Tunnel adapters
+are not exposed through the SDK.
 
 See [Feature and backend selection](FEATURES.md) for all components and extension rules.
 
