@@ -146,3 +146,23 @@ fn reads_handshake_data_through_the_sdk_frame_facade() {
     assert_eq!(data.as_ptr(), packet[3..].as_ptr());
     assert_eq!(FrameRef::parse(suffix), Ok((FrameRef::Ping, &[][..])));
 }
+
+#[test]
+fn reads_stream_data_without_copying_through_sdk() {
+    use sdk_lattice::protocols::quic::wire::FrameRef;
+
+    let bytes = [0x0f, 4, 8, 2, b'o', b'k', 1];
+    let (frame, remaining) = FrameRef::parse(&bytes).unwrap();
+    let FrameRef::Stream {
+        id,
+        offset,
+        data,
+        fin,
+    } = frame
+    else {
+        panic!("expected stream data");
+    };
+    assert_eq!((id.get(), offset.get(), fin), (4, 8, true));
+    assert_eq!(data.as_ptr(), bytes[4..].as_ptr());
+    assert_eq!(FrameRef::parse(remaining), Ok((FrameRef::Ping, &[][..])));
+}
