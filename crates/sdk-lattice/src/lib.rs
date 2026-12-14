@@ -78,6 +78,111 @@ pub mod network {
 pub mod policy {
     /// Runtime-independent policy compilation, matching and immutable snapshots.
     pub use flow_lattice as flow;
+
+    /// Builds a policy input directly from a validated IP packet.
+    ///
+    /// The destination is copied as a small address value; supplied domain
+    /// and application metadata are borrowed unchanged. No transport
+    /// decoding, DNS lookup, allocation or payload copy is performed.
+    /// IP fragments can be classified by their destination without
+    /// requiring transport reassembly. Metadata is supplied by the caller,
+    /// not inferred from untrusted packet contents.
+    #[cfg(feature = "ip")]
+    pub fn flow_from_ip<'a>(
+        packet: &ip_lattice::IpPacketRef<'_>,
+        domain: Option<&'a str>,
+        application: Option<&'a str>,
+    ) -> flow::Flow<'a> {
+        use ip_lattice::model::IpAddress;
+        use std::net::IpAddr;
+
+        let destination = match packet.destination() {
+            IpAddress::V4(address) => IpAddr::V4(address.into()),
+            IpAddress::V6(address) => IpAddr::V6(address.into()),
+        };
+        flow::Flow {
+            destination: Some(destination),
+            domain,
+            application,
+        }
+    }
+
+    /// Evaluates a policy directly against an IP packet and caller metadata.
+    ///
+    /// The decision borrows the policy, not the packet or metadata. It may
+    /// therefore outlive the receive buffer, while that policy remains alive.
+    #[cfg(feature = "ip")]
+    pub fn evaluate_ip<'p>(
+        policy: &'p flow::Policy,
+        packet: &ip_lattice::IpPacketRef<'_>,
+        domain: Option<&str>,
+        application: Option<&str>,
+    ) -> flow::Decision<'p> {
+        policy.evaluate(&flow_from_ip(packet, domain, application))
+    }
+
+    #[cfg(all(test, feature = "ip"))]
+    mod tests {
+        use super::*;
+        use flow::{Action, DomainMatch, IpPrefix, Policy, Rule};
+        use ip_lattice::IpPacketRef;
+
+        #[test]
+        fn classifies_fragments_without_transport_and_borrows_metadata() {
+            let mut bytes = [0; 20];
+            bytes[0] = 0x45;
+            bytes[3] = 20;
+            bytes[6] = 0x20;
+            bytes[9] = 17;
+            bytes[16..20].copy_from_slice(&[192, 0, 2, 9]);
+            let packet = IpPacketRef::parse(&bytes).unwrap();
+            let domain = String::from("example.test");
+            let application = String::from("client");
+            let input = flow_from_ip(&packet, Some(&domain), Some(&application));
+            assert_eq!(input.domain.unwrap().as_ptr(), domain.as_ptr());
+            assert_eq!(input.application.unwrap().as_ptr(), application.as_ptr());
+
+            let policy = Policy::new(
+                vec![Rule {
+                    destination: IpPrefix::new("192.0.2.0".parse().unwrap(), 24),
+                    domain: Some(DomainMatch::Exact("example.test".into())),
+                    application: Some("client".into()),
+                    action: Action::Route("local".into()),
+                }],
+                Action::Block,
+            );
+            let decision = evaluate_ip(&policy, &packet, Some(&domain), Some(&application));
+            assert_eq!(decision.rule_index, Some(0));
+            assert!(std::ptr::eq(decision.action, &policy.rules()[0].action));
+            assert_eq!(
+                evaluate_ip(&policy, &packet, None, Some(&application)).action,
+                &Action::Block
+            );
+        }
+
+        #[test]
+        fn ipv6_decision_borrows_policy_not_receive_buffer() {
+            let policy = Policy::new(
+                vec![Rule {
+                    destination: IpPrefix::new("2001:db8::".parse().unwrap(), 32),
+                    domain: None,
+                    application: None,
+                    action: Action::Direct,
+                }],
+                Action::Block,
+            );
+            let decision = {
+                let mut bytes = [0; 40];
+                bytes[0] = 0x60;
+                bytes[6] = 59;
+                bytes[24..28].copy_from_slice(&[0x20, 1, 0x0d, 0xb8]);
+                let packet = IpPacketRef::parse(&bytes).unwrap();
+                evaluate_ip(&policy, &packet, None, None)
+            };
+            assert_eq!(decision.rule_index, Some(0));
+            assert_eq!(decision.action, &Action::Direct);
+        }
+    }
 }
 
 #[cfg(any(feature = "https-tls-ring", feature = "https-tls-aws-lc"))]
@@ -209,6 +314,16 @@ mod packet {
         /// Validated transport-layer view.
         pub fn transport(&self) -> &TransportRef<'a> {
             &self.transport
+        }
+
+        /// Builds a borrowed policy input from the IP view and caller metadata.
+        #[cfg(feature = "flow")]
+        pub fn flow<'m>(
+            &self,
+            domain: Option<&'m str>,
+            application: Option<&'m str>,
+        ) -> flow_lattice::Flow<'m> {
+            crate::policy::flow_from_ip(&self.ip, domain, application)
         }
     }
 
@@ -350,6 +465,22 @@ mod packet {
                 EthernetPacketRef::parse(&bytes),
                 Err(EthernetDecodeError::Frame(_))
             ));
+        }
+
+        #[cfg(feature = "flow")]
+        #[test]
+        fn packet_policy_input_uses_ip_destination() {
+            let mut bytes = [0; 28];
+            bytes[0] = 0x45;
+            bytes[3] = 28;
+            bytes[9] = 17;
+            bytes[16..20].copy_from_slice(&[203, 0, 113, 7]);
+            bytes[25] = 8;
+            let packet = PacketRef::parse(&bytes).unwrap();
+            let input = packet.flow(None, Some("client"));
+            assert_eq!(input.destination, Some("203.0.113.7".parse().unwrap()));
+            assert_eq!(input.application, Some("client"));
+            assert_eq!(input.domain, None);
         }
 
         #[test]
