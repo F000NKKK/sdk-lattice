@@ -1,5 +1,7 @@
 # SDK Lattice architecture
 
+[Русский](ARCHITECTURE.ru.md)
+
 SDK Lattice is the application-facing composition root of the networking
 ecosystem. It re-exports canonical provider and domain types rather than
 redefining them. The facade does not select an executor implicitly, open
@@ -24,3 +26,40 @@ shared memory foundation; the end-to-end migration remains incomplete.
 
 See [FEATURES.md](FEATURES.md) for feature selection and [RULES.md](RULES.md)
 for engineering policy.
+
+## Crate partition and feature contracts
+
+The single SDK crate is intentional. Protocol models, codecs, provider
+ports and implementations have independent owners already. Keep adapters
+and constructors as cohesive modules; extract a crate only for demonstrated
+independent reuse or a real dependency/isolation boundary. Do not introduce
+SDK core/model/platform/backend crates merely for symmetry.
+
+The default feature set is empty. Base features open public modules;
+extensions activate required dependencies without opening unrelated modules.
+Platform selectors weakly forward only to enabled dependencies. Explicit
+backend constructors must not choose a global crypto provider, load trust
+roots implicitly or fall back to plaintext.
+
+## Ownership contracts
+
+- PacketRef borrows IP and TCP/UDP views from the original allocation.
+  Transport decoding rejects IP fragments; classification by destination
+  does not require transport reassembly.
+- flow_from_ip copies the small destination address value and borrows
+  caller-supplied domain/application metadata. evaluate_ip returns a decision
+  tied to the policy lifetime, not the receive buffer or metadata lifetime.
+- Named HTTPS constructors take ownership of connector and clock and build
+  a configured client using explicit peer identity and DER trust anchors.
+  Configuration can allocate; construction starts no network I/O.
+- Borrow for inspection and preserve lower-layer views. Consume providers
+  and leases only when transferring ownership. Never flatten segmented
+  data or clone a lease merely to cross the SDK boundary.
+
+## Verification
+
+Check minimal builds, isolated feature profiles, public module visibility,
+canonical dependency identity and absence of external async runtimes per CI.
+Exercise native integrations on the actual target OS. Coordinate revision
+pins including integration and benchmark crates before release. This
+architecture describes the development workspace, not a release guarantee.
