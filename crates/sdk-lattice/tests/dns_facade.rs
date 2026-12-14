@@ -270,3 +270,100 @@ fn native_dot_uses_sdk_transport_and_ring_without_runtime_feature() {
         })
         .unwrap();
 }
+
+#[cfg(all(
+    feature = "dns-lattice-transport",
+    any(
+        all(target_os = "linux", feature = "linux"),
+        all(target_os = "windows", feature = "windows"),
+        all(target_os = "macos", feature = "macos")
+    )
+))]
+#[test]
+fn truncated_udp_retries_over_tcp_through_the_native_sdk_dns_facade() {
+    use async_lattice::{native::Runtime, runtime::oneshot};
+    use sdk_lattice::protocols::dns::{
+        engine::Resolver,
+        model::{Rcode, SplitDnsPolicy},
+        server::RequestHandler,
+        upstream::{DatagramBackend, PoolConfig, UdpBackendConfig, UpstreamBackend},
+    };
+    use std::{
+        io::ErrorKind,
+        num::NonZeroUsize,
+        sync::Arc,
+        time::{Duration, Instant},
+    };
+    use transport_lattice::{
+        NativeProvider,
+        platform::{TcpBind, TcpListener, UdpBind, UdpSocket},
+    };
+
+    let mut runtime = Runtime::new().unwrap();
+    let clock = Arc::new(runtime.handle());
+    let timeout = Duration::from_secs(5);
+    runtime
+        .block_on_until(Instant::now() + timeout, async {
+            let provider = NativeProvider::new(clock.reactor().clone());
+            let mut pair = None;
+            for _ in 0..8 {
+                let tcp = TcpBind::bind(&provider, "127.0.0.1:0".parse().unwrap())
+                    .await
+                    .unwrap();
+                let address = tcp.local_addr().unwrap();
+                match UdpBind::bind(&provider, address).await {
+                    Ok(udp) => {
+                        pair = Some((tcp, udp, address));
+                        break;
+                    }
+                    Err(error) if error.kind() == ErrorKind::AddrInUse => {}
+                    Err(error) => panic!("bind loopback UDP: {error}"),
+                }
+            }
+            let (tcp, udp, address) = pair.expect("shared ephemeral TCP and UDP port");
+            let backend = DatagramBackend::with_transport(
+                UdpBackendConfig { server: address, timeout, bind_addr: None },
+                PoolConfig::new().max_connections(1),
+                provider,
+                Arc::clone(&clock),
+            )
+            .unwrap();
+            let request = Message::decode(
+                b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
+            )
+            .unwrap();
+            let udp_once = async {
+                let mut bytes = [0; 512];
+                let received = udp.recv_from(&mut bytes).await.unwrap();
+                assert!(!received.truncated);
+                let mut answer = Message::decode(&bytes[..received.len]).unwrap();
+                assert_eq!(answer.questions, request.questions);
+                answer.header.qr = true;
+                answer.header.truncated = true;
+                udp.send_to(&answer.encode().unwrap(), received.peer).await.unwrap();
+            };
+            let handler = RequestHandler::new(Arc::new(
+                Resolver::builder(SplitDnsPolicy::builder().build()).build(),
+            ));
+            let (done, stop) = oneshot::channel();
+            let tcp_serve = handler.serve_transport_streams_until(
+                &tcp,
+                clock.as_ref(),
+                NonZeroUsize::MIN,
+                timeout,
+                async { stop.await.unwrap() },
+            );
+            let query = async {
+                let answer = backend.resolve(&request).await.unwrap();
+                assert!(answer.header.qr && !answer.header.truncated);
+                assert_eq!(answer.header.id, request.header.id);
+                assert_eq!(answer.questions, request.questions);
+                assert_eq!(answer.header.rcode, Rcode::ServFail);
+                done.send(()).unwrap();
+            };
+            let ((), (serving, ())) =
+                async_lattice::join!(udp_once, async { async_lattice::join!(tcp_serve, query) });
+            serving.unwrap();
+        })
+        .unwrap();
+}
