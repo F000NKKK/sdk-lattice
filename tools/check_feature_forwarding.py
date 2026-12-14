@@ -31,6 +31,10 @@ def main():
     sdk, = (package for package in data["packages"]
             if package["name"] == "sdk-lattice" and package["id"] in data["workspace_members"])
     errors = []
+    for name in ("async-lattice", "link-lattice-model"):
+        options = [package for package in data["packages"] if package["name"] == name]
+        if len(options) != 1:
+            errors.append(f"{name}: expected one shared package identity, found {len(options)}")
     checked = 0
     switches = [item for group in sdk["features"].values() for item in group]
     for dep in sdk["dependencies"]:

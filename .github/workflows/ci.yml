@@ -66,6 +66,12 @@ jobs:
             printf '%s\n' "$async_sources"
             exit 1
           fi
+          link_sources=$(printf '%s\n' "$deps" | grep '^link-lattice-model v' | sed 's/ [(][*][)]$//' | sort -u)
+          if [ "$(printf '%s\n' "$link_sources" | grep -c '^link-lattice-model v')" -ne 1 ]; then
+            echo "Expected exactly one canonical Link Lattice model package identity"
+            printf '%s\n' "$link_sources"
+            exit 1
+          fi
           if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor) v'; then
             echo "External async runtime in SDK dependency graph"
             exit 1
@@ -98,6 +104,9 @@ jobs:
 
       - name: Verify native Tunnel facades
         run: cargo test -p sdk-lattice --no-default-features --features tunnel,runtime,${{ matrix.platform }} --test tunnel_facade
+
+      - name: Verify shared Link model and native Net runtime
+        run: cargo test -p sdk-lattice --no-default-features --features net-async,tunnel,link,runtime,${{ matrix.platform }} --test shared_network
 
       - name: Download official Wintun for native SDK integration
         if: runner.os == 'Windows' && matrix.toolchain == 'stable'
