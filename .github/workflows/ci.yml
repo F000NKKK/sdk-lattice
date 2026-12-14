@@ -57,8 +57,8 @@ jobs:
       - name: Verify all public features exclude external async runtimes
         shell: bash
         run: |
-          deps=$(cargo tree -p sdk-lattice --all-features -e normal --prefix none --format '{p}')
-          if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|async-io|async-std|smol|async-executor) v'; then
+          deps=$(cargo tree -p sdk-lattice --all-features -e normal,build,dev --prefix none --format '{p}')
+          if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor) v'; then
             echo "External async runtime in SDK dependency graph"
             exit 1
           fi

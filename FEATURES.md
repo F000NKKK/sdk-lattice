@@ -66,3 +66,17 @@ separately only if you want to use the TLS facade directly. Enable
 4. Use Async Lattice for I/O. All public SDK features must compose without external async runtimes. Check the minimal build,
    the individual extension, the named composition, and that unrelated
    facade paths still fail to import. Mark target support explicitly.
+
+## Runtime policy and first-release gate
+
+Async Lattice is the only supported Lattice runtime. No Tokio or async-io
+integration is part of the target architecture, including tests, examples,
+benchmarks and transitive dependencies. Use caller-owned Async Lattice
+reactors, clocks and tasks. A synchronous system provider is allowed only
+for explicitly synchronous operations; it must not masquerade as native
+async I/O. SDK CI rejects external runtimes across all public features,
+including build and SDK development dependency edges. Remaining legacy
+code in the owning DNS and Tunnel libraries must be migrated and removed
+before the first Lattice SDK release; hiding its flags in the SDK is not
+sufficient for this gate. No compatibility requirement applies to those
+retired runtime APIs.

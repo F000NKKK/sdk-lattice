@@ -17,7 +17,10 @@ INTERNAL = {
         "dot", "doh", "doq",
     },
 }
-FORBIDDEN_RUNTIMES = {"tokio", "tokio-macros", "async-io", "async-std", "smol", "async-executor"}
+FORBIDDEN_RUNTIMES = {
+    "tokio", "tokio-macros", "tokio-util", "tokio-stream", "tokio-rustls",
+    "async-io", "async-std", "smol", "async-executor",
+}
 
 
 def main():
@@ -137,7 +140,7 @@ def check_platform_selection():
         # Even enabling all public SDK options must not introduce another runtime.
         graph = subprocess.check_output(
             ["cargo", "tree", "-p", "sdk-lattice", "--all-features",
-             "--target", target, "--edges", "normal",
+             "--target", target, "--edges", "normal,build,dev",
              "--prefix", "none", "--format", "{p}"],
             cwd=WORKSPACE, text=True,
         )
