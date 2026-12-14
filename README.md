@@ -76,7 +76,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
 | `dns-lattice-http` | DNS-over-HTTPS POST over the shared HTTP Lattice client, without Tokio |
-| `dns-lattice-http2` | Inbound DoH/2 with mandatory h2 ALPN, without exposing the HTTP facade |
+| `dns-lattice-http2` | DoH/2 client and listener (GET and POST), with mandatory h2 ALPN and no public HTTP facade |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Independent DNSSEC support options |
 | `flow` | Compile and evaluate policies; publish immutable snapshots without OS changes |
 | `link` | Ethernet frame views and link-layer types |

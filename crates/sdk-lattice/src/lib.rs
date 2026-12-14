@@ -548,7 +548,10 @@ mod packet {
             v4[3] = 20;
             v4[9] = 17;
             v4[6] = 0x20;
-            assert!(matches!(PacketRef::parse(&v4), Err(DecodeError::Fragmented)));
+            assert!(matches!(
+                PacketRef::parse(&v4),
+                Err(DecodeError::Fragmented)
+            ));
             v4[6] = 0;
             assert!(matches!(
                 PacketRef::parse(&v4),

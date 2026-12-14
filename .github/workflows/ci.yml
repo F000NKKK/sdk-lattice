@@ -102,6 +102,14 @@ jobs:
       - name: Verify native DNS-over-TLS through the SDK with Ring
         run: cargo test -p sdk-lattice --no-default-features --features dns-lattice-tls-ring,${{ matrix.platform }} --test dns_facade native_dot_uses_sdk_transport_and_ring_without_runtime_feature
 
+      - name: Verify native DoH/2 through the DNS-only SDK profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sdk-native-doh2.log"
+          cargo test --color never -p sdk-lattice --no-default-features --features dns-lattice-http2,dns-lattice-tls-ring,${{ matrix.platform }} --test native_doh2 2>&1 | tee "$log"
+          grep -Eq '^test result: ok\. 1 passed;' "$log"
+
       - name: Verify native Tunnel facades
         run: cargo test -p sdk-lattice --no-default-features --features tunnel,runtime,${{ matrix.platform }} --test tunnel_facade
 
