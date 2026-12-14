@@ -11,6 +11,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Use system Git for pinned public dependencies (libgit2 auth failures on hosted runners).
+  CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
 
 jobs:
   ci:
@@ -94,9 +96,26 @@ jobs:
       - name: Verify native DNS-over-TLS through the SDK with Ring
         run: cargo test -p sdk-lattice --no-default-features --features dns-lattice-tls-ring,${{ matrix.platform }} --test dns_facade native_dot_uses_sdk_transport_and_ring_without_runtime_feature
 
-      - name: Verify native Unix Tunnel facades
-        if: runner.os != 'Windows'
+      - name: Verify native Tunnel facades
         run: cargo test -p sdk-lattice --no-default-features --features tunnel,runtime,${{ matrix.platform }} --test tunnel_facade
+
+      - name: Download official Wintun for native SDK integration
+        if: runner.os == 'Windows' && matrix.toolchain == 'stable'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://www.wintun.net/builds/wintun-0.14.1.zip -OutFile wintun.zip
+          Expand-Archive -Path wintun.zip -DestinationPath wintun
+          echo "WINTUN_TEST_DLL=$PWD\wintun\wintun\bin\amd64\wintun.dll" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Verify real Wintun on the SDK worker pool
+        if: runner.os == 'Windows' && matrix.toolchain == 'stable'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sdk-native-wintun.log"
+          cargo test --color never -p sdk-lattice --no-default-features --features tunnel,runtime,windows --test tunnel_facade -- --ignored --exact native_wintun_runs_on_an_sdk_worker_and_rearms_after_cancellation --test-threads=1 2>&1 | tee "$log"
+          grep -Eq '^test result: ok\. 1 passed;' "$log"
 
       - name: Verify native HTTP/2 exchange
         run: cargo test -p sdk-lattice --no-default-features --features http2,${{ matrix.platform }} --test native_http2

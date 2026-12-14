@@ -13,7 +13,7 @@ to import `sdk_lattice::network::transport` directly.
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
-| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Native Linux TUN/TAP, macOS utun and Windows Wintun with an explicitly supplied trusted DLL. Darwin TAP is pending. |
+| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Native Linux TUN/TAP, macOS utun and Windows Wintun with an explicitly supplied trusted DLL. Windows and Darwin TAP are pending. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
 | HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 supports one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. |
 | DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. Native DoQ and HTTP/3 require the QUIC engine; legacy external-runtime adapters are not exposed. |
@@ -83,3 +83,8 @@ code in the owning DNS and Tunnel libraries must be migrated and removed
 before the first Lattice SDK release; hiding its flags in the SDK is not
 sufficient for this gate. No compatibility requirement applies to those
 retired runtime APIs.
+
+The Windows stable CI profile also exercises a real Wintun adapter on an
+SDK-owned native worker: cancelled reads are rearmed with the same reactor,
+and MTU mutation preserves the interface identity. The driver is downloaded
+from the official distribution for the privileged test, not bundled in SDK.
