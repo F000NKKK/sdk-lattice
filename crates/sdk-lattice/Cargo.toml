@@ -9,7 +9,68 @@ homepage.workspace = true
 documentation.workspace = true
 categories.workspace = true
 keywords.workspace = true
-description = "High-level Rust SDK that composes net-lattice, tunnel-lattice, dns-lattice, and flow-lattice into one application-facing network programming interface."
+description = "Application-facing facade for the Lattice networking stack."
 readme = "README.md"
 
+[features]
+default = []
+runtime = ["dep:async-lattice"]
+runtime-test-support = ["runtime", "async-lattice/test-support"]
+native-async = ["runtime", "async-lattice/native"]
+transport = ["runtime", "dep:transport-lattice"]
+transport-native = ["transport", "native-async", "transport-lattice/native"]
+http = ["runtime", "dep:http-lattice"]
+http2 = ["http", "http-lattice/http2"]
+http-hpack = ["http", "http-lattice/hpack"]
+http1 = ["http", "transport", "http-lattice/http1"]
+
+tls = ["runtime", "dep:tls-lattice"]
+tls-ring = ["tls", "tls-lattice/rustls-ring"]
+tls-aws-lc = ["tls", "tls-lattice/rustls-aws-lc"]
+https = ["http1", "tls", "http-lattice/tls"]
+
+net = ["dep:net-lattice"]
+net-async = ["net", "net-lattice/async"]
+tunnel = ["dep:tunnel-lattice"]
+tunnel-tun-rs = ["tunnel", "tunnel-lattice/tun-rs"]
+tunnel-async-io = ["tunnel", "tunnel-lattice/async-io"]
+tunnel-tokio = ["tunnel", "tunnel-lattice/tokio"]
+
+dns = ["dep:dns-lattice"]
+dns-tokio = ["dns", "dns-lattice/tokio-runtime"]
+dnssec-sha2 = ["dns", "dns-lattice/dnssec-sha2"]
+dnssec-ring = ["dns", "dns-lattice/dnssec-ring"]
+dnssec-validation = ["dns", "dns-lattice/dnssec-validation"]
+dns-async-io = ["dns", "dns-lattice/async-io"]
+dns-lattice-transport = ["dns", "dns-lattice/lattice-transport", "transport"]
+dns-native-transport = ["dns", "dns-lattice/native-transport", "transport-native"]
+dns-lattice-tls = ["dns", "dns-lattice/lattice-tls", "tls", "transport"]
+dns-lattice-http = ["dns", "dns-lattice/lattice-http", "https"]
+dns-lattice-tls-ring = ["dns", "dns-lattice/lattice-tls-ring", "tls-ring", "transport"]
+dns-lattice-tls-aws-lc = ["dns", "dns-lattice/lattice-tls-aws-lc", "tls-aws-lc", "transport"]
+dns-tls-stream = ["dns", "dns-lattice/tls-stream"]
+dns-tls-aws-lc = ["dns", "dns-lattice/tls-aws-lc"]
+dns-tls-ring = ["dns", "dns-lattice/tls-ring"]
+dns-dot = ["dns", "dns-lattice/dot"]
+dns-doh = ["dns", "dns-lattice/doh"]
+dns-doq = ["dns", "dns-lattice/doq"]
+
+flow = ["dep:flow-lattice"]
+
+link = ["dep:link-lattice"]
+ip = ["dep:ip-lattice"]
+
+quic = ["runtime", "dep:quic-lattice"]
+
 [dependencies]
+async-lattice = { workspace = true, optional = true }
+http-lattice = { workspace = true, optional = true }
+transport-lattice = { workspace = true, optional = true }
+tls-lattice = { workspace = true, optional = true }
+net-lattice = { workspace = true, optional = true }
+tunnel-lattice = { workspace = true, optional = true }
+dns-lattice = { workspace = true, optional = true }
+flow-lattice = { workspace = true, optional = true }
+link-lattice = { workspace = true, optional = true }
+ip-lattice = { workspace = true, optional = true }
+quic-lattice = { workspace = true, optional = true }

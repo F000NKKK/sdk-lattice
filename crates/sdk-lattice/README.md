@@ -1,13 +1,15 @@
-# sdk-lattice
+# SDK Lattice
 
-High-level Rust SDK that composes net-lattice, tunnel-lattice, dns-lattice, and flow-lattice into one application-facing network programming interface.
-
-## Status
-
-Bootstrap stage: version 0.1.0 is a placeholder with no functional public API.
-
-The development workspace requires Rust 1.100 or newer.
-
-## License
-
-Licensed under the [Mozilla Public License 2.0](../../LICENSE).
+Application-facing facade for Async, Transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP Lattice, without
+duplicate types or an implicit runtime. Enable `runtime` or `native-async`
+for Async Lattice, `transport` for socket-provider contracts, `http` for
+HTTP models and contracts, and `http1` to opt into the HTTP/1 backend.
+Use `tls` for backend-neutral session contracts or `https` for the HTTP/1
+provider with an application-supplied TLS handshake.
+Use `net` for operating-system networking or `net-async` for asynchronous
+change notifications.
+Use `tunnel` for device contracts and opt in to a backend and at most one
+tun-rs runtime. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
+features independently. Use `flow` for policy evaluation and versioned
+snapshots without OS changes. Use `link` and `ip` for their canonical packet
+views. No SDK features are enabled by default.

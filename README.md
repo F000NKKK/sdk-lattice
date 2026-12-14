@@ -1,38 +1,74 @@
 # SDK Lattice
 
-The application-facing facade for the Lattice networking framework: one dependency for native asynchronous I/O, link and IP packets, transport, TLS, QUIC, HTTP, DNS, OS network management, tunnels and flow policy.
+The application-facing facade for the Lattice networking stack: one dependency for native asynchronous I/O, link and IP packets, transport, TLS, QUIC, HTTP, DNS, OS network management, tunnels and flow policy.
 
 ## Status
 
-**Bootstrap stage.** This repository currently contains repository workflow,
-policies, and packaging scaffolding ported from
-[net-lattice](https://github.com/F000NKKK/net-lattice), the first crate in the
-Lattice networking ecosystem. The `0.1.0` crate is a placeholder: no SDK
-implementation or functional public API has landed yet.
-
+One SDK dependency exposes Async, Transport, TLS, HTTP, Net, Tunnel, DNS,
+Flow, Link, IP and QUIC Lattice.
 The development workspace requires Rust 1.100 or newer.
 
-## Framework contract
+## Feature groups
 
-The intended application dependency is `sdk-lattice`. Its feature groups
-will select protocol layers and native providers, rather than force every
-application to declare the underlying crates separately. Individual Lattice
-crates remain independently usable. All exposed types must retain canonical
-type identity: no wrapper or conversion layer just for the SDK.
+| Feature | Exposes |
+| --- | --- |
+| `runtime` | Portable Async Lattice I/O traits, tasks and timers |
+| `runtime-test-support` | Async Lattice utilities for deterministic tests |
+| `native-async` | Native reactor exposed by the pinned Async Lattice revision (Linux) |
+| `transport` | Canonical transport types, codecs and provider traits |
+| `transport-native` | Native Transport Lattice provider (Linux at this pin) |
+| `http` | HTTP messages and contracts, without a protocol engine |
+| `http1` | Explicit one-shot HTTP/1.1 provider; enables `http` and `transport` |
+| `http2` | HTTP/2 frames, settings, flow control, stream state and HPACK (not an HTTP/2 network client) |
+| `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
+| `tls` | TLS handshake and session contracts, without a TLS engine |
+| `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |
+| `https` | HTTP/1.1 TLS provider over an explicitly supplied handshake |
+| `net` | OS network inspection, configuration and synchronous monitoring |
+| `net-async` | Net Lattice asynchronous monitoring; enables `net` |
+| `tunnel` | Tunnel contracts and device models, no backend |
+| `tunnel-tun-rs` | Upstream tun-rs backend, synchronous without a runtime option |
+| `tunnel-async-io` / `tunnel-tokio` | Explicit upstream runtime compatibility options |
+| `dns` | DNS models and resolver/server contracts without selecting a runtime |
+| `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
+| `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
+| `dns-lattice-http` | DNS-over-HTTPS POST over the shared HTTP Lattice client, without Tokio |
+| `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Independent DNSSEC support options |
+| `flow` | Compile and evaluate policies; publish immutable snapshots without OS changes |
+| `link` | Ethernet frame views and link-layer types |
+| `ip` | IPv4 and IPv6 packet views and address types |
+| `quic` | QUIC identifiers, header and frame decoding, and provider contracts; no protocol engine |
 
-The facade will use Async Lattice for readiness, scheduling and timers.
-Native platform providers are replaceable through shared traits. Crypto
-uses verified backends; there is no requirement for applications to declare
-a separate async runtime or protocol implementation. This is the intended
-architecture, not a currently available SDK API. The coordinated release
-will remove legacy duplication rather than preserve obsolete compatibility
-facades.
+With `https`, supply a TLS backend configured to verify the peer identity
+and trust roots. The SDK does not select a backend, load roots, or fall back
+to plaintext when the handshake fails.
+
+No feature is enabled by default. The SDK preserves lower-layer type
+identity and does not choose an executor, open connections, or start a
+task by itself. The HTTP/1 backend comes from HTTP Lattice and can be
+swapped at the provider boundary. This revision uses the native bounded
+HTTP Lattice codec. That path does not require Hyper, Tokio, or async-io;
+compatibility options below may bring their own runtime. Selecting `native-async` does not supply a native TCP
+provider on every OS. Net uses the selected OS backend; enabling the
+feature does not open or modify anything until the application requests it.
+
+When using tun-rs, choose at most one tunnel runtime option. Use a named
+feature set, not `--all-features`, which would select both. The pinned
+Tunnel Lattice revision does not yet expose the new native Async Lattice
+tunnel backend. No compatibility runtime is enabled by `tunnel`.
+
+DNS options forward the pinned DNS Lattice features. Compatibility
+options (`dns-tokio`, `dns-async-io`, `dns-tls-stream`, `dns-dot`,
+`dns-doh`, `dns-doq`) are explicit. For the legacy encrypted backends
+DoT/DoH/DoQ, choose `dns-tls-ring` or `dns-tls-aws-lc`; for the shared
+TLS Lattice transport, use `dns-lattice-tls-ring` or
+`dns-lattice-tls-aws-lc` if you want its optional Rustls backend. The
+pinned native DNS transport provider is implemented on Linux.
 
 ## The Lattice ecosystem
 
 Net Lattice and DNS Lattice have stable 1.x releases; Tunnel Lattice has
-published pre-1.0 releases. Flow Lattice and SDK Lattice remain bootstrap
-projects. See each repository for its current release and development status.
+published pre-1.0 releases. Flow Lattice remains a bootstrap project; this SDK facade is experimental. See each repository for its current release and development status.
 
 | Crate | Purpose |
 | --- | --- |
@@ -41,7 +77,7 @@ projects. See each repository for its current release and development status.
 | [ip-lattice](https://github.com/F000NKKK/ip-lattice) | IP packet codecs and addressing |
 | [transport-lattice](https://github.com/F000NKKK/transport-lattice) | Socket providers and transport protocols |
 | [tls-lattice](https://github.com/F000NKKK/tls-lattice) | Secure session contracts |
-| [quic-lattice](https://github.com/F000NKKK/quic-lattice) | QUIC engines |
+| [quic-lattice](https://github.com/F000NKKK/quic-lattice) | QUIC wire model and provider contracts |
 | [http-lattice](https://github.com/F000NKKK/http-lattice) | HTTP engines and models |
 | [net-lattice](https://github.com/F000NKKK/net-lattice) | OS networking inspection and configuration (routes, DNS, interfaces) |
 | [tunnel-lattice](https://github.com/F000NKKK/tunnel-lattice) | TUN/TAP tunnel interfaces |

@@ -1,19 +1,15 @@
 # SDK Lattice project index
 
-High-level Rust SDK that composes net-lattice, tunnel-lattice, dns-lattice, and flow-lattice into one application-facing network programming interface.
-
-This repository is in the bootstrap stage: base repository workflow,
-policies, and packaging are in place, but the crate(s) below are placeholders
-with no implementation yet. Architecture and roadmap documents
-(`ARCHITECTURE.md` / `ARCHITECTURE.ru.md`) will be added in a future session
-once the design is decided; do not assume any roadmap stage from this file.
+Single application-facing facade for Async, Transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP Lattice.
+The public feature groups and their limitations are documented in the
+[README](README.md). Additional networking layers remain planned.
 
 ## Workspace map
 
 ```text
 sdk-lattice/
 ├── crates/
-│   └── sdk-lattice/                Placeholder crate, no implementation yet
+│   └── sdk-lattice/                Optional runtime, transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP facade
 ├── .ai/<task-name>/            Ignored task plans, audits, and ADRs
 ├── .github/workflows/          CI
 ├── .codex/                     Reusable Codex rules, roles, and templates
@@ -39,21 +35,20 @@ flow-lattice     Policy compiler: rules -> platform-neutral network plans
 sdk-lattice      Application-facing SDK composing the crates above
 ```
 
-Cross-crate dependency direction and API boundaries have not been decided yet
-and will be recorded in this repository's architecture documents and ADRs
-once that design work happens.
+The SDK depends on the individual facades, never the reverse.
+It preserves their canonical types and keeps engines behind features.
 
 ## Current status
 
-Version 0.1.0 is a placeholder. There is no roadmap stage to report here;
-see `CONTRIBUTING.md` and `SUPPORT.md` for current project status language.
+The SDK is experimental. The first slice implements no protocol itself and
+does not yet re-export all Lattice layers.
 
 ## Useful commands
 
 ```text
 cargo fmt --all -- --check
-cargo test --workspace --all-features
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo doc --workspace --all-features --no-deps
+cargo test --workspace --features net-async,https,tunnel-tun-rs
+cargo clippy --workspace --all-targets --features net-async,https,tunnel-tun-rs -- -D warnings
+cargo doc --workspace --features net-async,https,tunnel-tun-rs --no-deps
 git diff --check
 ```

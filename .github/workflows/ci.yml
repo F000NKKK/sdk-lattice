@@ -1,11 +1,6 @@
 name: CI
 
-# Bootstrap-stage CI: this repository has no platform-specific backend
-# code yet, so this runs plain fmt/clippy/check/test/doc across the three
-# platforms the SDK Lattice ecosystem targets. Widen this workflow (coverage,
-# privileged jobs, per-crate matrices) once real platform code lands —
-# see net-lattice's .github/workflows/ci.yml for the pattern to grow into.
-
+# Use a compatible profile; Tunnel runtime adapters are mutually exclusive.
 on:
   push:
     branches: [main]
@@ -26,6 +21,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         toolchain: ['1.100', stable]
+    env:
+      FEATURES: runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,tunnel-tun-rs,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,http2,http-hpack
     steps:
       - uses: actions/checkout@v7
 
@@ -37,17 +34,29 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2.9.3
 
-      - name: cargo fmt --check
+      - name: Install Linux Net Lattice build libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libmnl-dev libnftnl-dev
+
+      - name: Check minimal SDK
+        run: cargo check --workspace --no-default-features
+
+      - name: Check formatting
         run: cargo fmt --check
 
-      - name: cargo clippy --workspace --all-targets --all-features -- -D warnings
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Lint selected profile
+        shell: bash
+        run: cargo clippy --workspace --all-targets --no-default-features --features "$FEATURES" -- -D warnings
 
-      - name: cargo check --workspace --all-features
-        run: cargo check --workspace --all-features
+      - name: Test selected profile
+        shell: bash
+        run: cargo test --workspace --no-default-features --features "$FEATURES"
 
-      - name: cargo test --workspace --all-features
-        run: cargo test --workspace --all-features
+      - name: Document selected profile
+        shell: bash
+        run: cargo doc --no-deps --workspace --no-default-features --features "$FEATURES"
 
-      - name: cargo doc --no-deps --workspace --all-features
-        run: cargo doc --no-deps --workspace --all-features
+
+      - name: Check facade feature forwarding
+        if: runner.os == 'Linux'
+        run: python3 tools/check_feature_forwarding.py
