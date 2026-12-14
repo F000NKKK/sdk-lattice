@@ -166,3 +166,27 @@ fn reads_stream_data_without_copying_through_sdk() {
     assert_eq!(data.as_ptr(), bytes[4..].as_ptr());
     assert_eq!(FrameRef::parse(remaining), Ok((FrameRef::Ping, &[][..])));
 }
+
+#[test]
+fn reads_acknowledged_packet_ranges_through_sdk() {
+    use sdk_lattice::protocols::quic::wire::{AckRange, FrameRef};
+
+    let (FrameRef::Ack(frame), remaining) = FrameRef::parse(&[2, 8, 0, 1, 1, 0, 0, 1]).unwrap()
+    else {
+        panic!("expected ACK")
+    };
+    assert_eq!(
+        frame.ranges().collect::<Vec<_>>(),
+        [
+            AckRange {
+                smallest: 7,
+                largest: 8
+            },
+            AckRange {
+                smallest: 5,
+                largest: 5
+            }
+        ]
+    );
+    assert_eq!(FrameRef::parse(remaining), Ok((FrameRef::Ping, &[][..])));
+}
