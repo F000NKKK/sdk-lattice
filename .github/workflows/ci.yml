@@ -58,6 +58,12 @@ jobs:
         shell: bash
         run: |
           deps=$(cargo tree -p sdk-lattice --all-features -e normal,build,dev --prefix none --format '{p}')
+          async_sources=$(printf '%s\n' "$deps" | grep '^async-lattice v' | sed 's/ [(][*][)]$//' | sort -u)
+          if [ "$(printf '%s\n' "$async_sources" | grep -c '^async-lattice v')" -ne 1 ]; then
+            echo "Expected exactly one Async Lattice package identity"
+            printf '%s\n' "$async_sources"
+            exit 1
+          fi
           if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor) v'; then
             echo "External async runtime in SDK dependency graph"
             exit 1

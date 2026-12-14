@@ -25,13 +25,18 @@ Use `features = ["http1", "linux"]` (or `windows`, `macos`) to forward the
 platform choice through the selected components without exposing lower-layer
 SDK modules. Native Async and Transport implementations exist on Linux, Windows and macOS. See [platform selection](FEATURES.md#platform-selection).
 
+To run native tasks on multiple threads, enable `native-async` and construct
+`sdk_lattice::runtime::native::ThreadPool` with a nonzero worker count.
+With `transport-native`, construct a Transport provider using the selected
+worker's reactor, and use that worker's handle for related socket futures.
+
 ## Feature groups
 
 | Feature | Exposes |
 | --- | --- |
 | `runtime` | Portable Async Lattice I/O traits, tasks and timers |
 | `runtime-test-support` | Async Lattice utilities for deterministic tests |
-| `native-async` | Native reactor exposed by the pinned Async Lattice revision |
+| `native-async` | Native reactor and explicit worker pool |
 | `transport` | Canonical transport types, codecs and provider traits |
 | `transport-native` | Native Transport Lattice provider on the selected OS |
 | `http` | HTTP messages and contracts, without a protocol engine |
@@ -75,9 +80,10 @@ HTTP Lattice codec. That path does not require Hyper, Tokio, or async-io;
 the SDK does not expose external runtime adapters. The native Async and Transport providers are available on all three supported operating systems. Net uses the selected OS backend; enabling the
 feature does not open or modify anything until the application requests it.
 
-The SDK exposes the synchronous tun-rs backend. Native asynchronous tunnel
-integration is still pending. No third-party runtime is selectable through
-SDK features.
+Platform selectors expose native Linux TUN/TAP, macOS utun and Windows Wintun.
+For Wintun the application explicitly supplies an absolute path to a trusted DLL.
+The optional tun-rs backend remains synchronous. No third-party runtime is
+selectable through SDK features.
 
 DNS options use the shared Transport, TLS and HTTP Lattice providers.
 Choose `dns-lattice-tls-ring` or `dns-lattice-tls-aws-lc` for an explicit

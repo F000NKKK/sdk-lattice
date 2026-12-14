@@ -33,3 +33,17 @@ fn native_darwin_tunnel_uses_the_sdk_reactor_and_reports_tun_only() {
     assert!(tunnel.capabilities().contains(Capability::DEVICE_MUTATION));
     assert!(!tunnel.capabilities().contains(Capability::TAP_DEVICES));
 }
+
+#[cfg(all(feature = "windows", feature = "runtime", target_os = "windows"))]
+#[test]
+fn native_wintun_constructor_accepts_the_sdk_reactor() {
+    use std::path::Path;
+
+    use sdk_lattice::{
+        network::tunnel::{Result, WindowsBackend},
+        runtime::native::Reactor,
+    };
+
+    // Type-check the public boundary without loading a DLL or opening a device.
+    let _: unsafe fn(Reactor, &Path) -> Result<WindowsBackend> = WindowsBackend::with_reactor;
+}
