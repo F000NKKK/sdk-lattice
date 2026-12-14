@@ -1,15 +1,18 @@
 # SDK Lattice project index
 
-Single application-facing facade for Async, Transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP Lattice.
+Single application-facing facade for Async, Transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link, IP and QUIC Lattice.
 The public feature groups and their limitations are documented in the
 [README](README.md). Additional networking layers remain planned.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) / [ARCHITECTURE.ru.md](ARCHITECTURE.ru.md)
+and [RULES.md](RULES.md) for boundaries and ownership rules.
 
 ## Workspace map
 
 ```text
 sdk-lattice/
 ├── crates/
-│   └── sdk-lattice/                Optional runtime, transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link and IP facade
+│   └── sdk-lattice/                Optional runtime, transport, TLS, HTTP, Net, Tunnel, DNS, Flow, Link, IP and QUIC facade
 ├── .ai/<task-name>/            Ignored task plans, audits, and ADRs
 ├── .github/workflows/          CI
 ├── .codex/                     Reusable Codex rules, roles, and templates
@@ -40,8 +43,9 @@ It preserves their canonical types and keeps engines behind features.
 
 ## Current status
 
-The SDK is experimental. The first slice implements no protocol itself and
-does not yet re-export all Lattice layers.
+The SDK is experimental. It exposes the eleven component facades through
+explicit features and adds cross-component borrowed packet/policy adapters and
+named HTTPS constructors. It does not own protocol engines.
 
 ## Useful commands
 
