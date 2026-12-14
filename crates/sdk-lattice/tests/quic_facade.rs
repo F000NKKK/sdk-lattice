@@ -211,3 +211,43 @@ fn round_trips_ack_encoding_through_sdk() {
     };
     assert_eq!(frame.ranges().collect::<Vec<_>>(), ranges);
 }
+
+#[test]
+fn turns_retained_packet_history_into_ack_through_sdk() {
+    use sdk_lattice::protocols::quic::{
+        model::{AckAdmission, AckHistory, PacketNumber, VarInt},
+        wire::{AckRange, FrameRef, encode_ack},
+    };
+
+    let mut history = AckHistory::<4>::new();
+    for number in [9, 5, 6, 8] {
+        assert_eq!(
+            history.record(PacketNumber::new(number).unwrap()),
+            AckAdmission::New
+        );
+    }
+    assert_eq!(
+        history.record(PacketNumber::new(8).unwrap()),
+        AckAdmission::Duplicate
+    );
+    let mut bytes = [0; 32];
+    let remaining = encode_ack(history.ranges(), VarInt::ZERO, None, &mut bytes)
+        .unwrap()
+        .len();
+    let (FrameRef::Ack(frame), &[]) = FrameRef::parse(&bytes[..32 - remaining]).unwrap() else {
+        panic!("expected exactly one acknowledgment")
+    };
+    assert_eq!(
+        frame.ranges().collect::<Vec<_>>(),
+        [
+            AckRange {
+                smallest: 8,
+                largest: 9
+            },
+            AckRange {
+                smallest: 5,
+                largest: 6
+            },
+        ]
+    );
+}
