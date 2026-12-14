@@ -137,24 +137,21 @@ def check_platform_selection():
                 )
             if capability == "tunnel":
                 selected = direct["tunnel-lattice"]
-                if platform in {"linux", "macos"}:
-                    assert "async" in selected and "tun-rs" not in selected, (features, direct)
-                    graph = subprocess.check_output(
-                        ["cargo", "tree", "-p", "sdk-lattice",
-                         "--no-default-features", "--features", features,
-                         "--target", target, "--edges", "normal",
-                         "--prefix", "none", "--format", "{p}"],
-                        cwd=WORKSPACE, text=True,
-                    )
-                    packages = {line.split()[0] for line in graph.splitlines()}
-                    backend = "darwin" if platform == "macos" else platform
-                    assert {
-                        f"tunnel-lattice-backend-{backend}",
-                        f"async-lattice-backend-{backend}",
-                    } <= packages, (features, packages)
-                    assert not packages & (FORBIDDEN_RUNTIMES | {"tun-rs"}), (features, packages)
-                else:
-                    assert "tun-rs" in selected, (features, direct)
+                assert "async" in selected and "tun-rs" not in selected, (features, direct)
+                graph = subprocess.check_output(
+                    ["cargo", "tree", "-p", "sdk-lattice",
+                     "--no-default-features", "--features", features,
+                     "--target", target, "--edges", "normal",
+                     "--prefix", "none", "--format", "{p}"],
+                    cwd=WORKSPACE, text=True,
+                )
+                packages = {line.split()[0] for line in graph.splitlines()}
+                backend = "darwin" if platform == "macos" else platform
+                assert {
+                    f"tunnel-lattice-backend-{backend}",
+                    f"async-lattice-backend-{backend}",
+                } <= packages, (features, packages)
+                assert not packages & (FORBIDDEN_RUNTIMES | {"tun-rs"}), (features, packages)
         # Even enabling all public SDK options must not introduce another runtime.
         graph = subprocess.check_output(
             ["cargo", "tree", "-p", "sdk-lattice", "--all-features",
