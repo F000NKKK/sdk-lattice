@@ -66,5 +66,40 @@ def main():
     print(f"Checked {checked} public settings across the integrated Lattice facades.")
 
 
+
+def check_platform_selection():
+    targets = {
+        "linux": "x86_64-unknown-linux-gnu",
+        "windows": "x86_64-pc-windows-msvc",
+        "macos": "aarch64-apple-darwin",
+    }
+    expected_http = {"async-lattice", "http-lattice", "transport-lattice",
+                     "link-lattice", "ip-lattice"}
+    for platform, target in targets.items():
+        for capability in (None, "http1"):
+            features = ",".join(filter(None, (platform, capability)))
+            data = json.loads(subprocess.check_output(
+                ["cargo", "metadata", "--format-version", "1",
+                 "--no-default-features", "--features", features,
+                 "--filter-platform", target], cwd=WORKSPACE,
+            ))
+            sdk, = (p for p in data["packages"]
+                    if p["name"] == "sdk-lattice" and p["id"] in data["workspace_members"])
+            nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
+            names = {package["id"]: package["name"] for package in data["packages"]}
+            node = nodes[sdk["id"]]
+            direct = {names[dep["pkg"]]: nodes[dep["pkg"]] for dep in node["deps"]}
+            expected = expected_http if capability else set()
+            assert set(direct) == expected, (features, set(direct), expected)
+            public = {platform, "http", "http1"} if capability else {platform}
+            assert set(node["features"]) == public, (features, node["features"])
+            for name, dependency in direct.items():
+                assert platform in dependency["features"], (features, name, dependency["features"])
+            if capability and platform == "linux":
+                for name in ("async-lattice", "transport-lattice"):
+                    assert "native" in direct[name]["features"], (features, name)
+    print("Checked platform-only and HTTP/1 feature isolation for Linux, Windows and macOS.")
+
 if __name__ == "__main__":
     main()
+    check_platform_selection()

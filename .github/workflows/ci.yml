@@ -21,6 +21,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         toolchain: ['1.100', stable]
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
     env:
       FEATURES: runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,tunnel-tun-rs,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,http2,http-hpack
     steps:
@@ -40,6 +47,12 @@ jobs:
 
       - name: Check minimal SDK
         run: cargo check --workspace --no-default-features
+
+      - name: Check platform selection without additional modules
+        run: cargo check -p sdk-lattice --no-default-features --features ${{ matrix.platform }}
+
+      - name: Check HTTP platform forwarding
+        run: cargo check -p sdk-lattice --no-default-features --features http1,${{ matrix.platform }}
 
       - name: Check formatting
         run: cargo fmt --check

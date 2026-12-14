@@ -15,12 +15,12 @@ keywords = ["cross-platform","rust","networking","sdk","systems"]
 
 [workspace.dependencies]
 async-lattice = { git = "https://github.com/F000NKKK/async-lattice", rev = "43ce39424d9275c33772ca91965222e12ca60d81", version = "0.1.0", default-features = false }
-http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "dafb7b6aaee6388bddf730e1d4d585c952fd1d34", version = "0.1.0", default-features = false }
+http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "6416edacf8384f6592c694930e5c08710bc3363b", version = "0.1.0", default-features = false }
 transport-lattice = { git = "https://github.com/F000NKKK/transport-lattice", rev = "6e0a93a50fe07d09a2a1712c9d09a1cc6f4288d7", version = "0.1.0", default-features = false }
 tls-lattice = { git = "https://github.com/F000NKKK/tls-lattice", rev = "9514419cc8e3343ba4682e81b505f48a6075e84c", version = "0.1.0", default-features = false }
 net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "87862968fc8f5dc2f52f44f86290644de8486e0f", version = "2.0.0", default-features = false }
 tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "db12f7c91e2fc29b4966a350e8c395ee1b2a4a3e", version = "0.6.0", default-features = false }
-dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "29af208f0bdcfba421368e3f2feb1b23e1ad4e9c", version = "1.2.0", default-features = false }
+dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "d31f8d6ee88f80354cb11a0be4a0a9f476716249", version = "1.2.0", default-features = false }
 flow-lattice = { git = "https://github.com/F000NKKK/flow-lattice", rev = "5f55531ea831e8bfe7c8c36412344e29db2febe8", version = "0.1.0", default-features = false }
 link-lattice = { git = "https://github.com/F000NKKK/link-lattice", rev = "7584d552414d657459f99e17c5e03b234210997c", version = "0.1.0", default-features = false }
 ip-lattice = { git = "https://github.com/F000NKKK/ip-lattice", rev = "aa654c777f51e8a943acf5576b7e3899965c6eec", version = "0.1.0", default-features = false }
