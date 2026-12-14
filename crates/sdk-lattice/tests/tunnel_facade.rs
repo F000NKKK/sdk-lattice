@@ -23,3 +23,13 @@ fn native_tunnel_uses_the_same_reactor_type_as_the_sdk_runtime() {
     assert!(tunnel.capabilities().contains(Capability::NATIVE_ASYNC));
     assert!(tunnel.capabilities().contains(Capability::MULTI_QUEUE));
 }
+
+#[cfg(all(feature = "macos", feature = "runtime", target_os = "macos"))]
+#[test]
+fn native_darwin_tunnel_uses_the_sdk_reactor_and_reports_tun_only() {
+    let runtime = sdk_lattice::runtime::native::Runtime::new().unwrap();
+    let tunnel = Tunnel::with_reactor(runtime.handle().reactor().clone());
+    assert!(tunnel.capabilities().contains(Capability::NATIVE_ASYNC));
+    assert!(tunnel.capabilities().contains(Capability::DEVICE_MUTATION));
+    assert!(!tunnel.capabilities().contains(Capability::TAP_DEVICES));
+}

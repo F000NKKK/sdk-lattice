@@ -13,7 +13,7 @@ to import `sdk_lattice::network::transport` directly.
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
-| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Native Linux TUN/TAP with caller-owned reactor; macOS/Windows currently use synchronous tun-rs. |
+| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Native Linux TUN/TAP and macOS utun with caller-owned reactor; Windows still uses synchronous tun-rs. Darwin TAP is pending. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
 | HTTP | `http` → `protocols::http` | `http1`, `http2`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 supports one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. |
 | DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` is the HTTP/1.1 DoH adapter; it uses the caller's HTTPS client. Native DoQ and HTTP/3 require the QUIC engine; legacy external-runtime adapters are not exposed. |
@@ -34,11 +34,12 @@ are needed at the application boundary.
 Native Async and Transport backends are available on Linux (epoll),
 Windows (WSAPoll) and macOS (kqueue). The selected target controls
 which system backend is built. No third-party executor is required.
-Net uses target-specific backends on the three OSes. Linux Tunnel selects
-its native provider automatically. Use `features = ["tunnel", "runtime", "linux"]`
+Net uses target-specific backends on the three OSes. Linux and macOS Tunnel select
+their native providers automatically. Use `features = ["tunnel", "runtime", "linux"]`
 and `Tunnel::with_reactor(runtime.handle().reactor().clone())` to compose
-it with an application-owned runtime. Windows and macOS Tunnel still use
-the synchronous tun-rs provider while native packet backends are developed. TLS crypto providers remain explicit. Link, IP and Flow
+it with an application-owned runtime (use `macos` on macOS). Darwin accepts
+automatically named TUN devices and initial MTU; TAP is not yet available.
+Windows still uses the synchronous tun-rs provider. TLS crypto providers remain explicit. Link, IP and Flow
 are portable and accept the platform selectors without changing behavior.
 Existing native feature names remain available for explicit use.
 
