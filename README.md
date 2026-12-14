@@ -1,4 +1,24 @@
-# SDK Lattice
+<div align="center">
+
+<a id="top"></a>
+
+# 🧩 SDK Lattice
+
+### One application-facing facade for the Lattice networking stack
+
+[![CI](https://github.com/F000NKKK/sdk-lattice/actions/workflows/ci.yml/badge.svg)](https://github.com/F000NKKK/sdk-lattice/actions/workflows/ci.yml)
+[![License: MPL 2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-lightgrey.svg)](Cargo.toml)
+
+🇺🇸 **English** | 🇷🇺 [Русский](README.ru.md)
+
+[Architecture](ARCHITECTURE.md) • [Source](crates/) • [Development](#-development)
+
+</div>
+
+---
+
+## 📖 Overview
 
 The application-facing facade for the Lattice networking stack: one dependency for native asynchronous I/O, link and IP packets, transport, TLS, QUIC, HTTP, DNS, OS network management, tunnels and flow policy.
 
@@ -93,10 +113,14 @@ are not exposed through the SDK.
 
 See [Feature and backend selection](FEATURES.md) for all components and extension rules.
 
+## Packet and policy integration
+
+With `ip,transport`, `network::packet::PacketRef` decodes borrowed IP and TCP/UDP views. Add `link` for Ethernet/VLAN encapsulation and `flow` for policy metadata. The `policy::flow_from_ip` and `policy::evaluate_ip` helpers require `ip,flow` and do not require transport decoding. These are structural views; checksum verification and reassembly are not implied. Materia is the planned memory foundation, not yet integrated throughout the stack.
+
 ## The Lattice ecosystem
 
 Net Lattice and DNS Lattice have stable 1.x releases; Tunnel Lattice has
-published pre-1.0 releases. Flow Lattice remains a bootstrap project; this SDK facade is experimental. See each repository for its current release and development status.
+published pre-1.0 releases. Flow Lattice is in active development; this SDK facade is experimental. See each repository for its current release and development status.
 
 | Crate | Purpose |
 | --- | --- |
@@ -121,3 +145,12 @@ the most valuable contribution at this stage.
 ## License
 
 Licensed under the [Mozilla Public License 2.0](LICENSE).
+
+## 🛠️ Development
+
+```sh
+cargo check --workspace
+cargo test --workspace
+```
+
+See the architecture and repository CI for the supported feature matrix.
