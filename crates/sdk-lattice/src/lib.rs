@@ -85,7 +85,7 @@ mod https_client;
 
 #[cfg(all(feature = "ip", feature = "transport"))]
 mod packet {
-    use ip_lattice::{IpPacketRef, PacketError};
+    use ip_lattice::{IpPacketRef, PacketError, ipv6::ExtensionError};
     use transport_lattice::tcp::{SegmentError, TcpSegmentRef};
     use transport_lattice::udp::{DatagramError, UdpDatagramRef};
 
@@ -94,8 +94,10 @@ mod packet {
     pub enum DecodeError {
         /// Invalid IP packet.
         Ip(PacketError),
-        /// IPv4 fragments must be reassembled before transport decoding.
+        /// IP fragments require separate handling before transport decoding.
         Fragmented,
+        /// Invalid IPv6 extension-header chain.
+        Ipv6Extensions(ExtensionError),
         /// This IP protocol or IPv6 next header is not decoded here.
         UnsupportedProtocol(u8),
         /// Invalid TCP segment.
@@ -108,7 +110,8 @@ mod packet {
         fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             match self {
                 Self::Ip(error) => core::fmt::Display::fmt(error, f),
-                Self::Fragmented => f.write_str("IP packet requires reassembly"),
+                Self::Fragmented => f.write_str("IP packet requires fragment handling"),
+                Self::Ipv6Extensions(error) => core::fmt::Display::fmt(error, f),
                 Self::UnsupportedProtocol(number) => {
                     write!(f, "unsupported transport protocol or next header {number}")
                 }
@@ -122,6 +125,7 @@ mod packet {
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
             match self {
                 Self::Ip(error) => Some(error),
+                Self::Ipv6Extensions(error) => Some(error),
                 Self::Tcp(error) => Some(error),
                 Self::Udp(error) => Some(error),
                 _ => None,
@@ -159,7 +163,7 @@ mod packet {
     /// IP and transport views over the same original allocation.
     ///
     /// Structural decoding only: checksums, TCP state, IP reassembly and
-    /// IPv6 extension-header traversal are not performed.
+    /// IPv6 option semantics are not evaluated.
     #[derive(Debug)]
     pub struct PacketRef<'a> {
         ip: IpPacketRef<'a>,
@@ -169,27 +173,29 @@ mod packet {
     impl<'a> PacketRef<'a> {
         /// Parses an IPv4 or IPv6 packet containing TCP or UDP.
         ///
-        /// Rejects IPv4 fragments and IPv6 packets whose base next header
-        /// is not TCP or UDP (including all extension headers). Trailing
-        /// bytes outside the declared IP or UDP length are excluded.
+        /// Traverses supported IPv6 extensions, rejects IP fragments
+        /// and does not decode opaque or unknown upper-layer protocols.
+        /// Bytes outside the declared IP or UDP length are excluded.
         pub fn parse(bytes: &'a [u8]) -> Result<Self, DecodeError> {
             let ip = IpPacketRef::parse(bytes).map_err(DecodeError::Ip)?;
-            let protocol = match &ip {
+            let (protocol, payload) = match &ip {
                 IpPacketRef::V4(packet) => {
                     if packet.is_fragmented() {
                         return Err(DecodeError::Fragmented);
                     }
-                    packet.protocol()
+                    (packet.protocol(), packet.payload())
                 }
-                IpPacketRef::V6(packet) => packet.next_header(),
+                IpPacketRef::V6(packet) => {
+                    let upper = packet.upper_layer().map_err(|error| match error {
+                        ExtensionError::Fragmented => DecodeError::Fragmented,
+                        other => DecodeError::Ipv6Extensions(other),
+                    })?;
+                    (upper.protocol(), upper.payload())
+                }
             };
             let transport = match protocol {
-                6 => TransportRef::Tcp(
-                    TcpSegmentRef::parse(ip.payload()).map_err(DecodeError::Tcp)?,
-                ),
-                17 => TransportRef::Udp(
-                    UdpDatagramRef::parse(ip.payload()).map_err(DecodeError::Udp)?,
-                ),
+                6 => TransportRef::Tcp(TcpSegmentRef::parse(payload).map_err(DecodeError::Tcp)?),
+                17 => TransportRef::Udp(UdpDatagramRef::parse(payload).map_err(DecodeError::Udp)?),
                 number => return Err(DecodeError::UnsupportedProtocol(number)),
             };
             Ok(Self { ip, transport })
@@ -245,16 +251,37 @@ mod packet {
         }
 
         #[test]
+        fn ipv6_udp_after_extensions_borrows_original_payload() {
+            let mut bytes = [0; 72];
+            bytes[0] = 0x60;
+            bytes[5] = 28;
+            bytes[6] = 0;
+            bytes[40] = 60;
+            bytes[48] = 17;
+            bytes[56..58].copy_from_slice(&1234u16.to_be_bytes());
+            bytes[58..60].copy_from_slice(&53u16.to_be_bytes());
+            bytes[61] = 12;
+            bytes[64..68].copy_from_slice(b"data");
+            let packet = PacketRef::parse(&bytes).unwrap();
+            assert_eq!(packet.transport().ports(), (1234, 53));
+            assert_eq!(packet.transport().payload(), b"data");
+            assert_eq!(packet.transport().payload().as_ptr(), bytes[64..].as_ptr());
+
+            bytes[49] = 3;
+            assert!(matches!(
+                PacketRef::parse(&bytes),
+                Err(DecodeError::Ipv6Extensions(ExtensionError::Truncated))
+            ));
+        }
+
+        #[test]
         fn rejects_fragments_extensions_and_truncated_transport() {
             let mut v4 = [0; 20];
             v4[0] = 0x45;
             v4[3] = 20;
             v4[9] = 17;
             v4[6] = 0x20;
-            assert!(matches!(
-                PacketRef::parse(&v4),
-                Err(DecodeError::Fragmented)
-            ));
+            assert!(matches!(PacketRef::parse(&v4), Err(DecodeError::Fragmented)));
             v4[6] = 0;
             assert!(matches!(
                 PacketRef::parse(&v4),
@@ -266,7 +293,7 @@ mod packet {
             v6[6] = 44;
             assert!(matches!(
                 PacketRef::parse(&v6),
-                Err(DecodeError::UnsupportedProtocol(44))
+                Err(DecodeError::Fragmented)
             ));
         }
     }
