@@ -251,3 +251,54 @@ fn turns_retained_packet_history_into_ack_through_sdk() {
         ]
     );
 }
+
+#[test]
+fn the_sdk_exposes_recovery_deadlines_without_starting_a_runtime() {
+    use sdk_lattice::protocols::quic::model::{
+        AckRange, PacketNumber, PacketNumberSpace, ProbePhase, RecoveryAction, RecoveryDeadline,
+        RecoveryTimers, RttEstimator, SentPacket, SentPackets, SpaceTimers,
+    };
+    use std::time::Duration;
+
+    let ms = Duration::from_millis;
+    let mut sent = SentPackets::new(2);
+    for (number, timestamp) in [(0, ms(9)), (1, ms(10))] {
+        sent.record_send(
+            SentPacket {
+                number: PacketNumber::new(number).unwrap(),
+                sent_at: timestamp,
+            },
+            true,
+        )
+        .unwrap();
+    }
+    sent.apply_validated_ack(
+        &[AckRange {
+            smallest: 1,
+            largest: 1,
+        }],
+        |packet| assert_eq!(packet.number.get(), 1),
+    )
+    .unwrap();
+    let rtt = RttEstimator::new(ms(16));
+    let now = ms(26);
+    let loss_at = sent.detect_losses(now, rtt.loss_thresholds(ms(1)), |_, _| {
+        panic!("packet is not yet due for a loss check")
+    });
+    let timers = RecoveryTimers {
+        handshake: SpaceTimers {
+            loss_at,
+            last_ack_eliciting_send: Some(ms(10)),
+        },
+        ..RecoveryTimers::default()
+    };
+    assert_eq!(
+        timers.next_deadline(now, &rtt, ms(1), ProbePhase::Handshake, 0),
+        Some(RecoveryDeadline {
+            space: PacketNumberSpace::Handshake,
+            at: ms(27),
+            action: RecoveryAction::DetectLoss,
+        })
+    );
+    assert_eq!(sent.outstanding().len(), 1);
+}
