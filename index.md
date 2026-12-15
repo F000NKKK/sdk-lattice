@@ -50,6 +50,8 @@ named HTTPS constructors. It does not own protocol engines.
 ## Useful commands
 
 ```text
+python3 tools/check_architecture.py --self-test
+python3 tools/check_architecture.py
 cargo fmt --all -- --check
 cargo test --workspace --features net-async,https,tunnel-tun-rs
 cargo clippy --workspace --all-targets --features net-async,https,tunnel-tun-rs -- -D warnings
