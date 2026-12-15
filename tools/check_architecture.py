@@ -12,13 +12,18 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = set("async http transport tls net tunnel dns flow link ip quic".split())
-DEPS = {f"{name}-lattice" for name in COMPONENTS}
+PLATFORM_DEPS = {f"{name}-lattice" for name in COMPONENTS}
+DEPS = PLATFORM_DEPS | {"mem-materia"}
 PLATFORMS = ("linux", "windows", "macos")
 STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
 
 # Public module selection and private implementation activation are separate.
 # A changed feature contract requires review, not automatic snapshot renewal.
 FEATURES = {
+    "memory": {"dep:mem-materia"},
+    "memory-native": {"memory", "mem-materia/native"},
+    "memory-runtime-dispatch": {"memory-native", "mem-materia/runtime-dispatch"},
+    "capabilities": {"memory", "runtime", "net", "tunnel"},
     "runtime": {"dep:async-lattice"},
     "runtime-test-support": {"runtime", "async-lattice/test-support"},
     "native-async": {"runtime", "async-lattice/native"},
@@ -49,7 +54,7 @@ FEATURES = {
     "link": {"dep:link-lattice"},
     "ip": {"dep:ip-lattice"},
     "quic": STACK | {"dep:quic-lattice"},
-    **{os: {f"{dep}?/{os}" for dep in DEPS} for os in PLATFORMS},
+    **{os: {f"{dep}?/{os}" for dep in PLATFORM_DEPS} for os in PLATFORMS},
     **{name: {"dns", f"dns-lattice/{name}"}
        for name in ("dnssec-sha2", "dnssec-ring", "dnssec-validation")},
 }
@@ -161,6 +166,14 @@ class BoundaryTests(unittest.TestCase):
     def test_platform_strong_forwarding(self):
         self.sdk["features"]["linux"] = ["async-lattice/linux"]
         self.assertTrue(any("feature 'linux'" in e for e in self.errors()))
+
+    def test_platform_does_not_activate_memory(self):
+        self.sdk["features"]["linux"].append("mem-materia/native")
+        self.assertTrue(any("feature 'linux'" in e for e in self.errors()))
+
+    def test_capability_profile_does_not_enable_native(self):
+        self.sdk["features"]["capabilities"].append("memory-runtime-dispatch")
+        self.assertTrue(any("feature 'capabilities'" in e for e in self.errors()))
 
     def test_http_opens_runtime(self):
         self.sdk["features"]["http"].append("runtime")

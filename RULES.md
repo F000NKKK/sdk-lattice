@@ -296,3 +296,13 @@ decision, not a preferred spelling of a loop.
 
 Repository-specific rules remain applicable; reconcile conflicts explicitly
 rather than silently overriding established contracts.
+
+### Domain-local capability providers
+
+Model only capabilities needed by each domain. Lower-layer providers can
+supply overlapping observations through explicit named mapping; never
+import unrelated flags or duplicate CPU probes. Only the SDK composition
+root re-exports all enabled providers and routes queries through one typed,
+domain-tagged interface. No shared hardware crate or cross-domain type
+identity; no raw mask casts or global unions that mix provider scope.
+Keep feature activation explicit and dependency pins coherent.

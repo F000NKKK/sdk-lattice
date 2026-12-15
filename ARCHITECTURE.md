@@ -85,3 +85,24 @@ python3 tools/check_architecture.py
 The existing resolved-graph and compile-visibility probes remain necessary:
 `tools/check_feature_forwarding.py` and `tools/check_facade_visibility.py`.
 The declaration check does not replace them or native integration tests.
+
+## Capability composition
+
+Each provider's domain type remains canonical. The capability module
+re-exports the original flags and provider traits for memory, Async, Net
+and Tunnel when their public features are enabled. A borrowed Providers
+value routes tagged queries to exactly the selected provider. Missing
+providers return None/false, even for empty requests. No global capability
+union, raw bit casts, automatic OS connection, allocations or background
+threads. Query adapters can wrap facade methods that do not implement a
+provider trait directly. The capabilities convenience feature exposes all
+four contracts, not native hardware detection or network connections.
+The memory feature adds one optional pinned Materia facade; it uses the
+same revision as Async's Materia edges. The existing all-feature package
+identity gate remains mandatory: this candidate's newer Async pin needs
+coordinated downstream revisions before integration.
+
+The capability migration pins Net, Tunnel, Transport, TLS, HTTP, DNS and
+QUIC to coordinated dependency-only revisions. The resolved graph gate
+also requires a single identity for each Materia crate and Transport.
+No high-level protocol algorithms or provider interfaces are changed.

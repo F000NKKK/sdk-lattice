@@ -88,3 +88,13 @@ The Windows stable CI profile also exercises a real Wintun adapter on an
 SDK-owned native worker: cancelled reads are rearmed with the same reactor,
 and MTU mutation preserves the interface identity. The driver is downloaded
 from the official distribution for the privileged test, not bundled in SDK.
+
+## Capability composition
+
+`memory` exposes the canonical Materia facade; `memory-native` selects its
+native storage backend and `memory-runtime-dispatch` also enables runtime
+CPU detection. `capabilities` exposes the four domain contracts (memory,
+Async, Net, Tunnel), without selecting optional native backends. The
+`capability` module is always available, but provider variants exist only
+for explicitly enabled public domains. Native Async requires `native-async`
+or its existing explicit runtime and target selection.

@@ -46,7 +46,7 @@ jobs:
           - os: macos-latest
             platform: macos
     env:
-      FEATURES: runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,quic-tls-ring,quic-tls-aws-lc,http2,http2-server,dns-lattice-http2,http-hpack
+      FEATURES: capabilities,memory-runtime-dispatch,runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,quic-tls-ring,quic-tls-aws-lc,http2,http2-server,dns-lattice-http2,http-hpack
     steps:
       - uses: actions/checkout@v7
 
@@ -61,6 +61,9 @@ jobs:
       - name: Install Linux Net Lattice build libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libmnl-dev libnftnl-dev
+
+      - name: Test capability composition profile
+        run: cargo test -p sdk-lattice --no-default-features --features capabilities,memory-runtime-dispatch,native-async,${{ matrix.platform }} --lib capability::tests
 
       - name: Check minimal SDK
         run: cargo check --workspace --no-default-features
@@ -87,7 +90,7 @@ jobs:
             printf '%s\n' "$link_sources"
             exit 1
           fi
-          for package in tls-lattice http-lattice dns-lattice; do
+          for package in tls-lattice http-lattice dns-lattice transport-lattice mem-materia mem-materia-core mem-materia-platform mem-materia-backend-native; do
             sources=$(printf '%s\n' "$deps" | grep "^$package v" | sed 's/ [(][*][)]$//' | sort -u)
             if [ "$(printf '%s\n' "$sources" | grep -c "^$package v")" -ne 1 ]; then
               echo "Expected exactly one $package package identity"
@@ -95,7 +98,7 @@ jobs:
               exit 1
             fi
           done
-          if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor) v'; then
+          if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor|tun-rs) v'; then
             echo "External async runtime in SDK dependency graph"
             exit 1
           fi

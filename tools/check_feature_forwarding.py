@@ -31,7 +31,10 @@ def main():
     sdk, = (package for package in data["packages"]
             if package["name"] == "sdk-lattice" and package["id"] in data["workspace_members"])
     errors = []
-    for name in ("async-lattice", "link-lattice-model"):
+    for name in (
+        "async-lattice", "link-lattice-model", "mem-materia",
+        "mem-materia-core", "mem-materia-platform", "mem-materia-backend-native",
+    ):
         options = [package for package in data["packages"] if package["name"] == name]
         if len(options) != 1:
             errors.append(f"{name}: expected one shared package identity, found {len(options)}")
@@ -39,7 +42,7 @@ def main():
     switches = [item for group in sdk["features"].values() for item in group]
     for dep in sdk["dependencies"]:
         name = dep["name"]
-        if dep["kind"] is not None or not name.endswith("-lattice"):
+        if dep["kind"] is not None or not (name.endswith("-lattice") or name == "mem-materia"):
             continue
         options = [package for package in data["packages"] if package["name"] == name]
         if len(options) != 1:

@@ -54,6 +54,10 @@ macos = [
     "ip-lattice?/macos",
     "quic-lattice?/macos",
 ]
+memory = ["dep:mem-materia"]
+memory-native = ["memory", "mem-materia/native"]
+memory-runtime-dispatch = ["memory-native", "mem-materia/runtime-dispatch"]
+capabilities = ["memory", "runtime", "net", "tunnel"]
 runtime = ["dep:async-lattice"]
 runtime-test-support = ["runtime", "async-lattice/test-support"]
 native-async = ["runtime", "async-lattice/native"]
@@ -99,6 +103,7 @@ quic-tls-ring = ["quic", "quic-lattice/tls-rustls-ring"]
 quic-tls-aws-lc = ["quic", "quic-lattice/tls-rustls-aws-lc"]
 
 [dependencies]
+mem-materia = { workspace = true, optional = true }
 async-lattice = { workspace = true, optional = true }
 http-lattice = { workspace = true, optional = true }
 transport-lattice = { workspace = true, optional = true }

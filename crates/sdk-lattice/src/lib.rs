@@ -5,6 +5,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+/// A domain-tagged query interface over the explicitly enabled providers.
+pub mod capability;
+
+/// Canonical memory types and explicitly selected providers.
+#[cfg(feature = "memory")]
+pub use mem_materia as memory;
+
 /// Async primitives and optionally native platform readiness.
 #[cfg(feature = "runtime")]
 pub use async_lattice as runtime;
