@@ -118,7 +118,7 @@ See [Feature and backend selection](FEATURES.md) for all components and extensio
 
 ## Packet and policy integration
 
-With `ip,transport`, `network::packet::PacketRef` decodes borrowed IP and TCP/UDP views. Add `link` for Ethernet/VLAN encapsulation and `flow` for policy metadata. The `policy::flow_from_ip` and `policy::evaluate_ip` helpers require `ip,flow` and do not require transport decoding. These are structural views; checksum verification and reassembly are not implied. Materia is the planned memory foundation, not yet integrated throughout the stack.
+With `ip,transport`, `network::packet::PacketRef` decodes borrowed IP and TCP/UDP views. Add `link` for Ethernet/VLAN encapsulation and `flow` for policy metadata. The `policy::flow_from_ip` and `policy::evaluate_ip` helpers require `ip,flow` and do not require transport decoding. These are structural views; checksum verification and reassembly are not implied. With `memory-aligned-pool,transport-native`, native UDP can receive directly into a bounded Materia lease via `UdpSocket::recv_from_owned`. This is opt-in; borrowing a reusable slice remains supported.
 
 ## The Lattice ecosystem
 

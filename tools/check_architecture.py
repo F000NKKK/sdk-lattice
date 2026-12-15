@@ -22,6 +22,7 @@ STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
 FEATURES = {
     "memory": {"dep:mem-materia"},
     "memory-native": {"memory", "mem-materia/native"},
+    "memory-aligned-pool": {"memory-native", "mem-materia/aligned-pool"},
     "memory-runtime-dispatch": {"memory-native", "mem-materia/runtime-dispatch"},
     "capabilities": {"memory", "runtime", "net", "tunnel"},
     "runtime": {"dep:async-lattice"},

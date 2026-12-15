@@ -93,7 +93,12 @@ from the official distribution for the privileged test, not bundled in SDK.
 
 `memory` exposes the canonical Materia facade; `memory-native` selects its
 native storage backend and `memory-runtime-dispatch` also enables runtime
-CPU detection. `capabilities` exposes the four domain contracts (memory,
+CPU detection. `memory-aligned-pool` opts into bounded, aligned leases.
+With `transport-native`, pass a lease to `UdpSocket::recv_from_owned`
+to receive directly into it. Leases and their shared slices keep the slot
+checked out until the last view is dropped. The pool is not enabled by
+`transport-native` or `capabilities`.
+`capabilities` exposes the four domain contracts (memory,
 Async, Net, Tunnel), without selecting optional native backends. The
 `capability` module is always available, but provider variants exist only
 for explicitly enabled public domains. Native Async requires `native-async`
