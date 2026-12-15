@@ -15,6 +15,21 @@ env:
   CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
 
 jobs:
+  architecture:
+    name: architecture (declared SDK profiles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (MSRV)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - name: Check SDK declaration contracts
+        run: |
+          python3 tools/check_architecture.py --self-test
+          python3 tools/check_architecture.py
+
   ci:
     name: ci (${{ matrix.os }}, ${{ matrix.toolchain }})
     runs-on: ${{ matrix.os }}
