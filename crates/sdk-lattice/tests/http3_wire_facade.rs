@@ -18,3 +18,21 @@ fn http3_wire_profile_can_exchange_initial_settings_without_a_quic_provider() {
     assert_eq!(peer.max_field_section_size(), Some(16_384));
     assert_eq!(peer.qpack_max_table_capacity(), 0);
 }
+
+#[test]
+fn http3_wire_exposes_static_qpack_without_a_quic_provider() {
+    use sdk_lattice::protocols::http::http3_wire::qpack::{Field, Limits, decode, encode};
+
+    let limits = Limits {
+        encoded: 4,
+        decoded: 32 + 7 + 4 + 32 + 12 + 23,
+    };
+    let fields = [
+        Field::new(b":method", b"POST", false),
+        Field::new(b"content-type", b"application/dns-message", false),
+    ];
+    let mut payload = Vec::new();
+    encode(&mut payload, &fields, limits).unwrap();
+    assert_eq!(payload, [0, 0, 0xd4, 0xec]);
+    assert_eq!(decode(&payload, limits).unwrap(), fields);
+}

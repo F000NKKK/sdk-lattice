@@ -50,7 +50,7 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `http1` | Явный HTTP/1.1-бэкенд открывает API `http` |
 | `http2` | HTTP/2-клиент для одиночных запросов, кадры, управление потоком и HPACK |
 | `http2-server` | Сервер HTTP/2: один обмен на принятом соединении |
-| `http3-wire` | Кодеки кадров и SETTINGS HTTP/3 без открытия фасада QUIC |
+| `http3-wire` | Кадры HTTP/3, начальные SETTINGS и статический QPACK без открытия фасада QUIC |
 | `http-hpack` | Кодеки HPACK отдельно, без включения HTTP/2 |
 | `tls` | Контракты рукопожатия и сессии без TLS-бэкенда |
 | `tls-ring` / `tls-aws-lc` | Явный выбор криптопровайдера Rustls |

@@ -16,12 +16,12 @@ keywords = ["cross-platform","rust","networking","sdk","systems"]
 [workspace.dependencies]
 mem-materia = { version = "=0.2.0", default-features = false }
 async-lattice = { version = "=0.2.0", default-features = false }
-http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "bb524100c1c26d55e082af8d77366a2c3d34de01", version = "0.1.0", default-features = false }
+http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "df02d34c346de1a15314046a414be5e857df8227", version = "0.1.0", default-features = false }
 transport-lattice = { git = "https://github.com/F000NKKK/transport-lattice", rev = "c10c42a918c3812cd0298cb15cbe053a8631e67b", version = "0.1.0", default-features = false }
 tls-lattice = { git = "https://github.com/F000NKKK/tls-lattice", rev = "6889518ad795277369b09ac62837d1efef535a79", version = "0.1.0", default-features = false }
 net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "eae0d359d0d8ebdbcca7cc918add6b9b65600848", version = "2.0.0", default-features = false }
 tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "30b72c48969d392ba46e23fa6c50e350f39fb095", version = "0.6.0", default-features = false }
-dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "25c450b8625861f18d27ea352599765979592000", version = "1.2.0", default-features = false }
+dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "8fa260a45125d968b55b49bd4a19b23c948cd999", version = "1.2.0", default-features = false }
 flow-lattice = { git = "https://github.com/F000NKKK/flow-lattice", rev = "ee6fe96a94cdc2f5ffab836da90059ef12c7f481", version = "0.1.0", default-features = false }
 link-lattice = { git = "https://github.com/F000NKKK/link-lattice", rev = "b5cffa7b06b389b85d15ca76bc4504a293e4b24e", version = "0.1.0", default-features = false }
 ip-lattice = { git = "https://github.com/F000NKKK/ip-lattice", rev = "6a929df16cffc82cc8493f4a7ed3452bcd7c0fc5", version = "0.1.0", default-features = false }
