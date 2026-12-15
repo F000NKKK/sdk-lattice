@@ -84,6 +84,8 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `quic` | QUIC identifiers, header and frame decoding, and provider contracts; no protocol engine |
 | `quic-tls-ring`, `quic-tls-aws-lc` | QUIC packet protection through Ring or AWS-LC, without exposing the TLS facade |
 
+Native DoH keeps TLS certificate/identity errors distinct from transport errors, without requiring the public HTTP or runtime facade.
+
 With `https`, supply a TLS backend configured to verify the peer identity
 and trust roots. The SDK does not select a backend, load roots, or fall back
 to plaintext when the handshake fails.

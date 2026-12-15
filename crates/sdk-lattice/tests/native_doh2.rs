@@ -1,6 +1,6 @@
 #![cfg(all(
     feature = "dns-lattice-http2",
-    feature = "dns-lattice-tls-ring",
+    any(feature = "dns-lattice-tls-ring", feature = "dns-lattice-tls-aws-lc"),
     any(
         all(target_os = "linux", feature = "linux"),
         all(target_os = "windows", feature = "windows"),
@@ -46,8 +46,14 @@ fn der(source: &str) -> Vec<u8> {
 
 #[test]
 fn dns_only_profile_serves_native_doh2_get_and_post() {
+    #[cfg(feature = "dns-lattice-tls-ring")]
     #[allow(deprecated)]
     let crypto = Arc::new(tls_lattice::rustls::crypto::ring::default_provider());
+    #[cfg(all(
+        not(feature = "dns-lattice-tls-ring"),
+        feature = "dns-lattice-tls-aws-lc"
+    ))]
+    let crypto = Arc::new(tls_lattice::rustls::crypto::aws_lc_rs::default_provider());
     let cert = CertificateDer::from(der(include_str!("fixtures/https-test-server.hex")));
     let key =
         PrivateKeyDer::try_from(der(include_str!("fixtures/https-test-server-key.hex"))).unwrap();
@@ -120,11 +126,11 @@ fn dns_only_profile_serves_native_doh2_get_and_post() {
                 async { stop.await.unwrap() },
             );
             let client = async {
-                let backend = |config, method| {
+                let backend = |config, method, peer: &'static str| {
                     let tls = TlsProvider::new(
                         provider.clone(),
                         address,
-                        RustlsClient::new(config, "localhost".try_into().unwrap()),
+                        RustlsClient::new(config, peer.try_into().unwrap()),
                     );
                     HttpBackend::new(
                         Arc::new(
@@ -144,14 +150,21 @@ fn dns_only_profile_serves_native_doh2_get_and_post() {
                     b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
                 )
                 .unwrap();
-                let missing = backend(Arc::new(no_alpn), DohMethod::Get)
+                let missing = backend(Arc::new(no_alpn), DohMethod::Get, "localhost")
                     .resolve(&query)
                     .await;
                 assert!(matches!(missing, Err(Error::Transport(_))), "{missing:?}");
+                let wrong_identity = backend(Arc::clone(&h2), DohMethod::Get, "wrong.example")
+                    .resolve(&query)
+                    .await;
+                assert!(
+                    matches!(wrong_identity, Err(Error::Tls(_))),
+                    "{wrong_identity:?}"
+                );
                 let mut prior = None;
                 for method in [DohMethod::Get, DohMethod::Post] {
                     query.header.id += 1;
-                    let response = backend(Arc::clone(&h2), method).resolve(&query).await.unwrap();
+                    let response = backend(Arc::clone(&h2), method, "localhost").resolve(&query).await.unwrap();
                     assert!(response.header.qr);
                     assert_eq!(response.header.id, query.header.id);
                     assert_eq!(response.header.rcode, Rcode::NoError);

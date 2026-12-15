@@ -87,6 +87,14 @@ jobs:
             printf '%s\n' "$link_sources"
             exit 1
           fi
+          for package in tls-lattice http-lattice dns-lattice; do
+            sources=$(printf '%s\n' "$deps" | grep "^$package v" | sed 's/ [(][*][)]$//' | sort -u)
+            if [ "$(printf '%s\n' "$sources" | grep -c "^$package v")" -ne 1 ]; then
+              echo "Expected exactly one $package package identity"
+              printf '%s\n' "$sources"
+              exit 1
+            fi
+          done
           if printf '%s\n' "$deps" | grep -E '^(tokio|tokio-macros|tokio-util|tokio-stream|tokio-rustls|async-io|async-std|smol|async-executor) v'; then
             echo "External async runtime in SDK dependency graph"
             exit 1
