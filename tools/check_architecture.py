@@ -34,7 +34,6 @@ FEATURES = {
     "net": {"dep:net-lattice"},
     "net-async": {"net", "net-lattice/async"},
     "tunnel": {"dep:tunnel-lattice"},
-    "tunnel-tun-rs": {"tunnel", "tunnel-lattice/tun-rs"},
     "dns": {"dep:dns-lattice"},
     "dns-lattice-transport": STACK | {"dns", "dns-lattice/lattice-transport"},
     "dns-native-transport": {

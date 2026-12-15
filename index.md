@@ -53,8 +53,8 @@ named HTTPS constructors. It does not own protocol engines.
 python3 tools/check_architecture.py --self-test
 python3 tools/check_architecture.py
 cargo fmt --all -- --check
-cargo test --workspace --features net-async,https,tunnel-tun-rs
-cargo clippy --workspace --all-targets --features net-async,https,tunnel-tun-rs -- -D warnings
-cargo doc --workspace --features net-async,https,tunnel-tun-rs --no-deps
+cargo test --workspace --features net-async,https,tunnel
+cargo clippy --workspace --all-targets --features net-async,https,tunnel -- -D warnings
+cargo doc --workspace --features net-async,https,tunnel --no-deps
 git diff --check
 ```

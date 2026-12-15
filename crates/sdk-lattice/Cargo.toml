@@ -76,7 +76,6 @@ https-tls-aws-lc = ["https", "tls-lattice/rustls-aws-lc"]
 net = ["dep:net-lattice"]
 net-async = ["net", "net-lattice/async"]
 tunnel = ["dep:tunnel-lattice"]
-tunnel-tun-rs = ["tunnel", "tunnel-lattice/tun-rs"]
 
 dns = ["dep:dns-lattice"]
 dnssec-sha2 = ["dns", "dns-lattice/dnssec-sha2"]

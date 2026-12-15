@@ -13,7 +13,7 @@ to import `sdk_lattice::network::transport` directly.
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
-| Tunnel | `tunnel` → `network::tunnel` | `tunnel-tun-rs` | Native Linux TUN/TAP, macOS utun and Windows Wintun with an explicitly supplied trusted DLL. Windows and Darwin TAP are pending. |
+| Tunnel | `tunnel` → `network::tunnel` | — | Native Linux TUN/TAP, macOS utun and feth/BPF, Windows Wintun TUN with a trusted DLL supplied by the caller. Windows TAP is not available. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
 | HTTP | `http` → `protocols::http` | `http1`, `http2`, `http2-server`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 client and optional server support one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. |
 | DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-http2`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` provides native HTTP/1.1 DoH. `dns-lattice-http2` enables DoH/2 GET and POST, one exchange per connection, with mandatory h2 ALPN, without opening the SDK HTTP facade. Native TCP and DoT servers bound query resolution separately from reads and writes. Native DoQ and HTTP/3 require the QUIC engine; legacy external-runtime adapters are not exposed. |
@@ -39,7 +39,7 @@ their native providers automatically. Use `features = ["tunnel", "runtime", "lin
 and `Tunnel::with_reactor(runtime.handle().reactor().clone())` to compose
 it with an application-owned runtime (use `macos` on macOS). Darwin accepts
 automatically named TUN devices and initial MTU; TAP is not yet available.
-On Windows use the native provider with an absolute trusted Wintun DLL path and an application-owned reactor. The explicitly selected tun-rs provider remains synchronous. TLS crypto providers remain explicit. Link, IP and Flow
+On Windows use the native provider with an absolute trusted Wintun DLL path and an application-owned reactor. TLS crypto providers remain explicit. Link, IP and Flow
 are portable and accept the platform selectors without changing behavior.
 Existing native feature names remain available for explicit use.
 

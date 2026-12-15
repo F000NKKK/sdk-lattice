@@ -11,7 +11,7 @@ WORKSPACE = Path(__file__).resolve().parents[1]
 # Legacy upstream runtime adapters are deliberately not exposed by the SDK.
 # Remove these exceptions as the owning libraries retire the adapters.
 INTERNAL = {
-    "tunnel-lattice": {"async", "async-io", "tokio"},
+    "tunnel-lattice": {"async"},
     "dns-lattice": {
         "tokio-runtime", "async-io", "tls-stream", "tls-aws-lc", "tls-ring",
         "dot", "doh", "doq",

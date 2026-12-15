@@ -9,8 +9,8 @@ Use `tls` for backend-neutral session contracts or `https` for the HTTP/1
 provider with an application-supplied TLS handshake.
 Use `net` for operating-system networking or `net-async` for asynchronous
 change notifications.
-Use `tunnel` for device contracts and `tunnel-tun-rs` for its synchronous
-backend. External async runtimes are not exposed. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
+Use `tunnel` for device contracts and add an OS selector for its native
+provider. External async runtimes are not exposed. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
 features independently. Use `flow` for policy evaluation and versioned
 snapshots without OS changes. Use `link` and `ip` for their canonical packet
 views. No SDK features are enabled by default.

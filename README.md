@@ -71,7 +71,6 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `net` | OS network inspection, configuration and synchronous monitoring |
 | `net-async` | Net Lattice asynchronous monitoring; enables `net` |
 | `tunnel` | Tunnel contracts and device models, no backend |
-| `tunnel-tun-rs` | Upstream tun-rs backend, synchronous without a runtime option |
 | `dns` | DNS models and resolver/server contracts without selecting a runtime |
 | `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
@@ -105,10 +104,9 @@ HTTP Lattice codec. That path does not require Hyper, Tokio, or async-io;
 the SDK does not expose external runtime adapters. The native Async and Transport providers are available on all three supported operating systems. Net uses the selected OS backend; enabling the
 feature does not open or modify anything until the application requests it.
 
-Platform selectors expose native Linux TUN/TAP, macOS utun and Windows Wintun.
+With `tunnel`, platform selectors expose native Linux TUN/TAP, macOS utun and feth/BPF, and Windows Wintun TUN. Windows TAP is not available.
 For Wintun the application explicitly supplies an absolute path to a trusted DLL.
-The optional tun-rs backend remains synchronous. No third-party runtime is
-selectable through SDK features.
+No third-party tunnel backend or runtime is selectable through SDK features.
 
 DNS options use the shared Transport, TLS and HTTP Lattice providers.
 Choose `dns-lattice-tls-ring` or `dns-lattice-tls-aws-lc` for an explicit
