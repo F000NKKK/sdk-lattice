@@ -33,7 +33,7 @@ def main():
             if package["name"] == "sdk-lattice" and package["id"] in data["workspace_members"])
     errors = []
     with (WORKSPACE / "Cargo.toml").open("rb") as source:
-        version = tomllib.load(source)["workspace"]["dependencies"]["mem-materia"]["version"]
+        pins = tomllib.load(source)["workspace"]["dependencies"]
     for name in (
         "async-lattice", "link-lattice-model", "mem-materia",
         "mem-materia-core", "mem-materia-platform", "mem-materia-backend-native",
@@ -41,8 +41,9 @@ def main():
         options = [package for package in data["packages"] if package["name"] == name]
         if len(options) != 1:
             errors.append(f"{name}: expected one shared package identity, found {len(options)}")
-        elif name.startswith("mem-materia"):
+        elif name.startswith("mem-materia") or name == "async-lattice":
             package = options[0]
+            version = pins["async-lattice" if name == "async-lattice" else "mem-materia"]["version"]
             if (package["source"] != "registry+https://github.com/rust-lang/crates.io-index"
                     or "=" + package["version"] != version):
                 errors.append(f"{name}: expected the shared crates.io release {version}")
@@ -102,6 +103,9 @@ def check_platform_selection():
     profiles = {
         None: (set(), set()),
         "http1": ({"http", "http1"}, {
+            "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
+        }),
+        "http3-wire": ({"http", "http3-wire"}, {
             "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
         }),
         "net-async": ({"net", "net-async"}, {"net-lattice"}),

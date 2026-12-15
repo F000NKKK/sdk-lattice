@@ -63,6 +63,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `http1` | Explicit one-shot HTTP/1.1 provider; enables the `http` API |
 | `http2` | HTTP/2 one-shot client, frames, settings, flow control, stream state and HPACK |
 | `http2-server` | HTTP/2 server: one exchange on an accepted stream |
+| `http3-wire` | HTTP/3 frame and SETTINGS codecs; does not open the QUIC facade |
 | `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
 | `tls` | TLS handshake and session contracts, without a TLS engine |
 | `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |

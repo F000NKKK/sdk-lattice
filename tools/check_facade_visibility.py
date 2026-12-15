@@ -17,7 +17,7 @@ def check(root, feature, facade, hidden, expected):
     src = project / "src"
     src.mkdir()
     manifest = project / "Cargo.toml"
-    extra = {"runtime", "transport", "ip", "link", "tls", "http"}
+    extra = {"runtime", "transport", "ip", "link", "tls", "http", "quic"}
     for explicit in (False, True):
         switches = [feature] + (sorted(extra - {feature}) if explicit else [])
         manifest.write_text(
@@ -96,6 +96,8 @@ def main():
         stack = ["runtime", "network::transport", "network::ip", "network::link"]
         check(root, "http", "protocols::http", stack, LOWER)
         check(root, "http1", "protocols::http::http1", stack, LOWER)
+        check(root, "http3-wire", "protocols::http::http3_wire::ControlOpening",
+              stack + ["protocols::quic"], LOWER)
         check(
             root, "https", "protocols::http",
             stack + ["protocols::tls"], LOWER | {"tls-lattice"},

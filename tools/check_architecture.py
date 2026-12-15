@@ -34,6 +34,7 @@ FEATURES = {
     "http1": {"http", "http-lattice/http1"},
     "http2": {"http", "http-lattice/http2"},
     "http2-server": {"http2", "http-lattice/http2-server"},
+    "http3-wire": {"http", "http-lattice/http3-wire"},
     "http-hpack": {"http", "http-lattice/hpack"},
     "tls": {"dep:async-lattice", "dep:tls-lattice"},
     "https": {"http1", "dep:tls-lattice", "http-lattice/tls"},
@@ -90,14 +91,14 @@ def violations(metadata, workspace, manifest):
     if seen != DEPS:
         errors.append(f"SDK dependency names differ: {sorted(seen ^ DEPS)}")
 
-    # The workspace owns released Materia and development Git pins.
+    # The workspace owns released Async/Materia and development Git pins.
     # Coordinated revisions remain possible without changing the boundary.
     pins = workspace.get("workspace", {}).get("dependencies", {})
     if set(pins) != DEPS:
         errors.append("workspace dependency inventory differs from policy")
     for name in sorted(DEPS):
         pin = pins.get(name, {})
-        if name == "mem-materia":
+        if name in {"async-lattice", "mem-materia"}:
             if (not isinstance(pin, dict)
                     or set(pin) != {"version", "default-features"}
                     or not re.fullmatch(r"=\d+\.\d+\.\d+", str(pin.get("version", "")))
@@ -149,9 +150,10 @@ def fixture():
                "version": "0.1.0", "default-features": False}
         for name in DEPS
     }}}
-    workspace["workspace"]["dependencies"]["mem-materia"] = {
-        "version": "=0.2.0", "default-features": False,
-    }
+    for name in ("async-lattice", "mem-materia"):
+        workspace["workspace"]["dependencies"][name] = {
+            "version": "=0.2.0", "default-features": False,
+        }
     manifest = {"dependencies": {
         name: {"workspace": True, "optional": True} for name in DEPS
     }}
@@ -222,12 +224,16 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(any("exact crates.io release" in error for error in
                             violations(self.data, self.workspace, self.manifest)))
 
+    def test_unpinned_async_version(self):
+        self.workspace["workspace"]["dependencies"]["async-lattice"]["version"] = "0.2.0"
+        self.assertTrue(any("exact crates.io release" in error for error in self.errors()))
+
     def test_wrong_git_source(self):
-        self.workspace["workspace"]["dependencies"]["async-lattice"]["git"] = "https://example.org/async"
+        self.workspace["workspace"]["dependencies"]["http-lattice"]["git"] = "https://example.org/http"
         self.assertTrue(any("canonical pinned" in e for e in self.errors()))
 
     def test_unpinned_revision(self):
-        self.workspace["workspace"]["dependencies"]["async-lattice"]["rev"] = "main"
+        self.workspace["workspace"]["dependencies"]["http-lattice"]["rev"] = "main"
         self.assertTrue(any("canonical pinned" in e for e in self.errors()))
 
     def test_member_override(self):
