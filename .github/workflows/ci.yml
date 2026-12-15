@@ -74,6 +74,9 @@ jobs:
       - name: Check HTTP platform forwarding
         run: cargo check -p sdk-lattice --no-default-features --features http1,${{ matrix.platform }}
 
+      - name: Verify resolved foundation package identities
+        run: python tools/check_architecture.py --resolved
+
       - name: Verify all public features exclude external async runtimes
         shell: bash
         run: |

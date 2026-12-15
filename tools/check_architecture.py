@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check SDK declaration contracts without resolving remote packages."""
+"""Check SDK declarations and, optionally, resolved foundation identities."""
 import argparse
 import copy
 import json
@@ -15,6 +15,24 @@ COMPONENTS = set("async http transport tls net tunnel dns flow link ip quic".spl
 PLATFORM_DEPS = {f"{name}-lattice" for name in COMPONENTS}
 DEPS = PLATFORM_DEPS | {"mem-materia"}
 PLATFORMS = ("linux", "windows", "macos")
+REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
+FOUNDATIONS = {
+    "async-lattice": {
+        "async-lattice",
+        "async-lattice-core",
+        "async-lattice-platform",
+        "async-lattice-backend-native",
+        "async-lattice-backend-linux",
+        "async-lattice-backend-darwin",
+        "async-lattice-backend-windows",
+    },
+    "mem-materia": {
+        "mem-materia",
+        "mem-materia-core",
+        "mem-materia-platform",
+        "mem-materia-backend-native",
+    },
+}
 STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
 
 # Public module selection and private implementation activation are separate.
@@ -130,6 +148,54 @@ def violations(metadata, workspace, manifest):
         if FEATURES.get(name) != actual.get(name):
             errors.append(f"feature {name!r} differs from policy")
     return errors
+
+
+def resolved_violations(metadata, workspace):
+    """Verify every foundation package identity in the all-feature resolution.
+
+    Cargo metadata is deliberately not filtered to a host platform: the SDK
+    enables all three native Async providers in its complete feature profile.
+    A matching package name/version is insufficient if its source differs.
+    """
+    errors = []
+    pins = workspace["workspace"]["dependencies"]
+    for facade, expected in FOUNDATIONS.items():
+        pin = pins.get(facade, {})
+        version = pin.get("version", "") if isinstance(pin, dict) else ""
+        if not re.fullmatch(r"=\d+\.\d+\.\d+", version):
+            errors.append(f"{facade}: missing exact foundation version")
+            continue
+        version = version[1:]
+        family = {}
+        for package in metadata["packages"]:
+            name = package["name"]
+            if name == facade or name.startswith(f"{facade}-"):
+                family.setdefault(name, []).append(package)
+        for name in sorted(expected | family.keys()):
+            packages = family.get(name, [])
+            if name not in expected:
+                errors.append(f"{name}: unexpected foundation crate requires review")
+            elif len(packages) != 1:
+                errors.append(f"{name}: expected one package identity, found {len(packages)}")
+            else:
+                package = packages[0]
+                if package["version"] != version or package.get("source") != REGISTRY:
+                    errors.append(
+                        f"{name}: expected crates.io {version}, got "
+                        f'{package["version"]} from {package.get("source")}'
+                    )
+    return errors
+
+
+def resolved_fixture():
+    _, workspace, _ = fixture()
+    return {
+        "packages": [
+            {"name": name, "version": "0.2.0", "source": REGISTRY}
+            for family in FOUNDATIONS.values()
+            for name in sorted(family)
+        ],
+    }, workspace
 
 
 def fixture():
@@ -250,13 +316,77 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(any("one facade" in e for e in self.errors()))
 
 
+class ResolvedTests(unittest.TestCase):
+    def setUp(self):
+        self.data, self.workspace = resolved_fixture()
+
+    def errors(self):
+        return resolved_violations(self.data, self.workspace)
+
+    def test_allowed(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_same_version_different_source(self):
+        for source in (
+            "git+https://github.com/F000NKKK/async-lattice#deadbeef",
+            "registry+https://example.invalid/index",
+            None,
+        ):
+            with self.subTest(source=source):
+                data, workspace = resolved_fixture()
+                package = next(p for p in data["packages"] if p["name"] == "async-lattice-core")
+                package["source"] = source
+                self.assertTrue(any("expected crates.io" in e for e in
+                                    resolved_violations(data, workspace)))
+
+    def test_duplicate_foundation(self):
+        package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-core")
+        self.data["packages"].append({**package, "version": "0.1.0"})
+        self.assertTrue(any("found 2" in e for e in self.errors()))
+
+    def test_missing_platform_provider(self):
+        self.data["packages"] = [
+            p for p in self.data["packages"] if p["name"] != "async-lattice-backend-windows"
+        ]
+        self.assertTrue(any("found 0" in e for e in self.errors()))
+
+    def test_wrong_version(self):
+        package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-platform")
+        package["version"] = "0.2.1"
+        self.assertTrue(any("expected crates.io 0.2.0" in e for e in self.errors()))
+
+    def test_unreviewed_family_member(self):
+        self.data["packages"].append({
+            "name": "async-lattice-backend-extra", "version": "0.2.0", "source": REGISTRY,
+        })
+        self.assertTrue(any("unexpected foundation crate" in e for e in self.errors()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--self-test", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--self-test", action="store_true")
+    mode.add_argument("--resolved", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(BoundaryTests)
+        suite = unittest.TestSuite(
+            unittest.defaultTestLoader.loadTestsFromTestCase(case)
+            for case in (BoundaryTests, ResolvedTests)
+        )
         return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+    if args.resolved:
+        with (ROOT / "Cargo.toml").open("rb") as file:
+            workspace = tomllib.load(file)
+        metadata = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--all-features", "--format-version", "1"],
+            cwd=ROOT, text=True,
+        ))
+        errors = resolved_violations(metadata, workspace)
+        if errors:
+            print("\n".join(errors), file=sys.stderr)
+            return 1
+        print("Resolved Async and Materia foundation identities verified.")
+        return 0
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--no-deps", "--format-version", "1"],
         cwd=ROOT, text=True,

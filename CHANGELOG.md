@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Compose the published Async Lattice and Mem Materia 0.2.0 foundations.
+  Verify the exact version and crates.io source of every resolved foundation
+  package in the all-feature SDK graph.
+
 - Native DNS shares one timeout budget across UDP, an EDNS retry and TCP fallback.
 
 ## [0.1.0]

@@ -67,9 +67,10 @@ architecture describes the development workspace, not a release guarantee.
 ## Executable declaration boundaries
 
 The independent architecture CI job runs [tools/check_architecture.py](tools/check_architecture.py)
-at the workspace MSRV. It verifies the single facade crate, the eleven optional
-workspace dependencies with disabled defaults, canonical Git sources with explicit
-revision pins, and the declared feature graph. Platform selectors are weak edges;
+at the workspace MSRV. It verifies the single facade crate, the twelve optional
+workspace dependencies with disabled defaults, exact registry releases for
+Async and Materia, canonical Git revision pins for the other components, and
+the declared feature graph. Platform selectors are weak edges;
 implementation dependencies must not select unrelated SDK modules. New crates,
 feature edges or source overrides require architecture review. Revision hashes
 may change through coordinated updates; this checker does not prove that the
@@ -97,10 +98,11 @@ union, raw bit casts, automatic OS connection, allocations or background
 threads. Query adapters can wrap facade methods that do not implement a
 provider trait directly. The capabilities convenience feature exposes all
 four contracts, not native hardware detection or network connections.
-The memory feature adds one optional pinned Materia facade; it uses the
-same revision as Async's Materia edges. The existing all-feature package
-identity gate remains mandatory: this candidate's newer Async pin needs
-coordinated downstream revisions before integration.
+The memory and runtime foundations use the exact published Materia and Async
+0.2.0 releases. The all-feature resolved package identity gate checks every
+foundation crate's version and crates.io source, not only its displayed name.
+It rejects missing providers, duplicate identities and unreviewed family
+members. Run it with `python3 tools/check_architecture.py --resolved`.
 
 The capability migration pins Net, Tunnel, Transport, TLS, HTTP, DNS and
 QUIC to coordinated dependency-only revisions. The resolved graph gate
