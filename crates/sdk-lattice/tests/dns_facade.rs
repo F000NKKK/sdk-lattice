@@ -31,7 +31,7 @@ fn dns_tcp_query_uses_the_selected_native_backend() {
     };
     use sdk_lattice::protocols::dns::{
         model::{RData, ResourceRecord},
-        upstream::{PipelinedStreamBackend, PoolConfig, TcpBackendConfig, TransportTcpProvider},
+        upstream::{PoolConfig, PoolStats, TcpBackendConfig, TransportTcpBackend, UpstreamBackend},
     };
     use std::{
         net::Ipv4Addr,
@@ -46,30 +46,28 @@ fn dns_tcp_query_uses_the_selected_native_backend() {
     let mut runtime = Runtime::new().unwrap();
     let clock = Arc::new(runtime.handle());
     let timeout = Duration::from_secs(5);
-    for bind in ["127.0.0.1:0", "[::1]:0"] {
+    for (bind, pooled) in [
+        ("127.0.0.1:0", true),
+        ("127.0.0.1:0", false),
+        ("[::1]:0", true),
+        ("[::1]:0", false),
+    ] {
         runtime
             .block_on_until(Instant::now() + timeout, async {
                 let provider = NativeProvider::new(clock.reactor().clone());
                 let listener = TcpBind::bind(&provider, bind.parse().unwrap()).await.unwrap();
                 let address = listener.local_addr().unwrap();
-                let backend = PipelinedStreamBackend::new(
-                    PoolConfig::new().max_connections(1),
-                    TransportTcpProvider::new(
-                        provider,
-                        Arc::clone(&clock),
-                        TcpBackendConfig {
-                            server: address,
-                            connect_timeout: timeout,
-                            read_timeout: timeout,
-                        },
-                    ),
-                    timeout,
-                    timeout,
-                    "tcp",
-                    &address.to_string(),
+                let pool = if pooled { PoolConfig::new().max_connections(1) } else { PoolConfig::disabled() };
+                let backend = TransportTcpBackend::new(
+                    TcpBackendConfig {
+                        server: address,
+                        connect_timeout: timeout,
+                        read_timeout: timeout,
+                    },
+                    pool,
+                    provider,
                     Arc::clone(&clock),
-                )
-                .unwrap();
+                ).unwrap();
                 let mut expected = Message::decode(
                     b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
                 )
@@ -96,6 +94,7 @@ fn dns_tcp_query_uses_the_selected_native_backend() {
                     }
                     let received = Message::decode(&request[2..length + 2]).unwrap();
                     assert_eq!(received.questions, query.questions);
+                    if !pooled { assert_eq!(received.header.id, query.header.id); }
                     let mut response = expected.clone();
                     response.header.id = received.header.id;
                     let wire = response.encode().unwrap();
@@ -105,7 +104,8 @@ fn dns_tcp_query_uses_the_selected_native_backend() {
                     wait.await.unwrap();
                 };
                 let client = async {
-                    assert_eq!(backend.query(&query).await.unwrap(), expected);
+                    assert_eq!(backend.resolve(&query).await.unwrap(), expected);
+                    if !pooled { assert_eq!(backend.pool_stats(), PoolStats::default()); }
                     done.send(()).unwrap();
                 };
                 async_lattice::join!(server, client);
