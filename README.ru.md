@@ -72,6 +72,8 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `quic` | Идентификаторы, разбор заголовков и кадров, контракты QUIC без движка |
 | `quic-tls-ring`, `quic-tls-aws-lc` | Защита пакетов QUIC через Ring или AWS-LC, без открытия фасада TLS |
 
+Для ограниченного пула UDP создайте `memory::native::SlabPool` с фичей `memory-native` и передайте его в `protocols::dns::upstream::DatagramBackend::with_buffer_pool`. Один буфер используется для отправки, приёма и повтора без EDNS и возвращается до перехода на TCP. Если свободных буферов нет, сокет не открывается.
+
 Нативный DoH различает ошибки сертификата или имени узла и сбои транспорта. Открывать публичные модули HTTP и рантайма не нужно.
 
 Фича `http` добавляет Async, Transport, IP и Link Lattice в зависимости,

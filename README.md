@@ -85,6 +85,8 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `quic` | QUIC identifiers, header and frame decoding, and provider contracts; no protocol engine |
 | `quic-tls-ring`, `quic-tls-aws-lc` | QUIC packet protection through Ring or AWS-LC, without exposing the TLS facade |
 
+For a bounded UDP wire pool, construct `memory::native::SlabPool` with `memory-native` and pass it to `protocols::dns::upstream::DatagramBackend::with_buffer_pool`. One lease covers send, receive and EDNS retry and is returned before TCP fallback. Pool exhaustion fails before opening a socket.
+
 Native DoH keeps TLS certificate/identity errors distinct from transport errors, without requiring the public HTTP or runtime facade.
 
 With `https`, supply a TLS backend configured to verify the peer identity

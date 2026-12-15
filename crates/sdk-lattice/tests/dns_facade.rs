@@ -340,6 +340,13 @@ fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
             )
             .unwrap()
             .with_edns_udp_payload_size(1232);
+            #[cfg(feature = "memory-native")]
+            let (backend, wire_pool) = {
+                use sdk_lattice::memory::native::SlabPool;
+                let layout = std::alloc::Layout::from_size_align(usize::from(u16::MAX), 64).unwrap();
+                let pool = SlabPool::new(layout, 1).unwrap();
+                (backend.with_buffer_pool(pool.clone()).unwrap(), pool)
+            };
             let request = Message::decode(
                 b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
             )
@@ -386,6 +393,8 @@ fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
             };
             let ((), (serving, ())) =
                 async_lattice::join!(udp_exchange, async { async_lattice::join!(tcp_serve, query) });
+            #[cfg(feature = "memory-native")]
+            assert!(wire_pool.try_borrow().is_ok(), "UDP storage returned after TCP fallback");
             serving.unwrap();
         })
         .unwrap();
