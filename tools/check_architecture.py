@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Check SDK declaration contracts without resolving remote packages."""
+import argparse
+import copy
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPONENTS = set("async http transport tls net tunnel dns flow link ip quic".split())
+DEPS = {f"{name}-lattice" for name in COMPONENTS}
+PLATFORMS = ("linux", "windows", "macos")
+STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
+
+# Public module selection and private implementation activation are separate.
+# A changed feature contract requires review, not automatic snapshot renewal.
+FEATURES = {
+    "runtime": {"dep:async-lattice"},
+    "runtime-test-support": {"runtime", "async-lattice/test-support"},
+    "native-async": {"runtime", "async-lattice/native"},
+    "transport": STACK,
+    "transport-native": {"transport", "async-lattice/native", "transport-lattice/native"},
+    "http": STACK | {"dep:http-lattice"},
+    "http1": {"http", "http-lattice/http1"},
+    "http2": {"http", "http-lattice/http2"},
+    "http2-server": {"http2", "http-lattice/http2-server"},
+    "http-hpack": {"http", "http-lattice/hpack"},
+    "tls": {"dep:async-lattice", "dep:tls-lattice"},
+    "https": {"http1", "dep:tls-lattice", "http-lattice/tls"},
+    "net": {"dep:net-lattice"},
+    "net-async": {"net", "net-lattice/async"},
+    "tunnel": {"dep:tunnel-lattice"},
+    "tunnel-tun-rs": {"tunnel", "tunnel-lattice/tun-rs"},
+    "dns": {"dep:dns-lattice"},
+    "dns-lattice-transport": STACK | {"dns", "dns-lattice/lattice-transport"},
+    "dns-native-transport": {
+        "dns-lattice-transport", "dns-lattice/native-transport",
+        "async-lattice/native", "transport-lattice/native",
+    },
+    "dns-lattice-tls": {
+        "dns-lattice-transport", "dns-lattice/lattice-tls", "dep:tls-lattice",
+    },
+    "dns-lattice-http": {"dns-lattice-tls", "dns-lattice/lattice-http", "http-lattice/tls"},
+    "dns-lattice-http2": {"dns-lattice-http", "dns-lattice/lattice-http2"},
+    "flow": {"dep:flow-lattice"},
+    "link": {"dep:link-lattice"},
+    "ip": {"dep:ip-lattice"},
+    "quic": STACK | {"dep:quic-lattice"},
+    **{os: {f"{dep}?/{os}" for dep in DEPS} for os in PLATFORMS},
+    **{name: {"dns", f"dns-lattice/{name}"}
+       for name in ("dnssec-sha2", "dnssec-ring", "dnssec-validation")},
+}
+for provider in ("ring", "aws-lc"):
+    FEATURES[f"tls-{provider}"] = {"tls", f"tls-lattice/rustls-{provider}"}
+    FEATURES[f"https-tls-{provider}"] = {"https", f"tls-lattice/rustls-{provider}"}
+    FEATURES[f"dns-lattice-tls-{provider}"] = {
+        "dns-lattice-tls", f"dns-lattice/lattice-tls-{provider}",
+        f"tls-lattice/rustls-{provider}",
+    }
+    FEATURES[f"quic-tls-{provider}"] = {"quic", f"quic-lattice/tls-rustls-{provider}"}
+
+
+def violations(metadata, workspace, manifest):
+    errors = []
+    members = set(metadata["workspace_members"])
+    packages = [p for p in metadata["packages"] if p["id"] in members]
+    if len(members) != 1 or len(packages) != 1 or packages[0]["name"] != "sdk-lattice":
+        return ["SDK must contain one facade crate; review any new crate boundary"]
+    sdk = packages[0]
+    seen = set()
+    for dep in sdk["dependencies"]:
+        name = dep["name"]
+        if name in seen:
+            errors.append(f"{name}: duplicate dependency")
+        seen.add(name)
+        if (name not in DEPS or dep["kind"] not in (None, "normal")
+                or dep["target"] is not None or not dep["optional"]
+                or dep["uses_default_features"] or dep["features"]
+                or dep.get("rename") is not None):
+            errors.append(f"{name}: invalid facade dependency declaration")
+    if seen != DEPS:
+        errors.append(f"SDK dependency names differ: {sorted(seen ^ DEPS)}")
+
+    # The workspace owns Git pins, not each member. Do not freeze specific
+    # hashes: coordinated revision updates remain possible.
+    pins = workspace.get("workspace", {}).get("dependencies", {})
+    if set(pins) != DEPS:
+        errors.append("workspace dependency inventory differs from policy")
+    for name in sorted(DEPS):
+        pin = pins.get(name, {})
+        if (not isinstance(pin, dict)
+                or pin.get("git") != f"https://github.com/F000NKKK/{name}"
+                or not re.fullmatch(r"[0-9a-f]{40}", str(pin.get("rev", "")))
+                or pin.get("default-features") is not False
+                or not pin.get("version")
+                or set(pin) != {"git", "rev", "version", "default-features"}):
+            errors.append(f"{name}: expected canonical pinned Git workspace source")
+    declared = manifest.get("dependencies", {})
+    if set(declared) != DEPS:
+        errors.append("member dependency inventory differs from policy")
+    for name in sorted(DEPS):
+        if declared.get(name) != {"workspace": True, "optional": True}:
+            errors.append(f"{name}: must inherit optional workspace dependency")
+    # Local patch/replace overrides could defeat source identity. Review
+    # such a change explicitly rather than silently accepting it.
+    if workspace.get("patch") or workspace.get("replace"):
+        errors.append("workspace source overrides require architecture review")
+
+    actual = {name: set(edges) for name, edges in sdk["features"].items()}
+    if not actual.get("default"):
+        actual.pop("default", None)
+    for name in sorted(FEATURES.keys() | actual.keys()):
+        if FEATURES.get(name) != actual.get(name):
+            errors.append(f"feature {name!r} differs from policy")
+    return errors
+
+
+def fixture():
+    metadata = {
+        "workspace_members": ["sdk"],
+        "packages": [{
+            "id": "sdk", "name": "sdk-lattice",
+            "dependencies": [
+                {"name": name, "kind": None, "target": None, "optional": True,
+                 "uses_default_features": False, "features": [], "rename": None}
+                for name in sorted(DEPS)
+            ],
+            "features": {name: sorted(edges) for name, edges in FEATURES.items()},
+        }],
+    }
+    workspace = {"workspace": {"dependencies": {
+        name: {"git": f"https://github.com/F000NKKK/{name}", "rev": "a" * 40,
+               "version": "0.1.0", "default-features": False}
+        for name in DEPS
+    }}}
+    manifest = {"dependencies": {
+        name: {"workspace": True, "optional": True} for name in DEPS
+    }}
+    return metadata, workspace, manifest
+
+
+class BoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.data, self.workspace, self.manifest = fixture()
+        self.sdk = self.data["packages"][0]
+
+    def errors(self):
+        return violations(self.data, self.workspace, self.manifest)
+
+    def test_allowed(self):
+        self.sdk["features"]["default"] = []
+        self.assertEqual(self.errors(), [])
+
+    def test_default_native(self):
+        self.sdk["features"]["default"] = ["native-async"]
+        self.assertTrue(any("feature 'default'" in e for e in self.errors()))
+
+    def test_platform_strong_forwarding(self):
+        self.sdk["features"]["linux"] = ["async-lattice/linux"]
+        self.assertTrue(any("feature 'linux'" in e for e in self.errors()))
+
+    def test_http_opens_runtime(self):
+        self.sdk["features"]["http"].append("runtime")
+        self.assertTrue(any("feature 'http'" in e for e in self.errors()))
+
+    def test_dns_opens_tls(self):
+        self.sdk["features"]["dns-lattice-tls"].append("tls")
+        self.assertTrue(any("feature 'dns-lattice-tls'" in e for e in self.errors()))
+
+    def test_named_backend_wrong_provider(self):
+        self.sdk["features"]["https-tls-ring"] = ["https", "tls-lattice/rustls-aws-lc"]
+        self.assertTrue(any("feature 'https-tls-ring'" in e for e in self.errors()))
+
+    def test_new_feature_requires_review(self):
+        self.sdk["features"]["everything"] = ["http", "tls"]
+        self.assertTrue(any("feature 'everything'" in e for e in self.errors()))
+
+    def test_required_dependency(self):
+        self.sdk["dependencies"][0]["optional"] = False
+        self.assertTrue(any("invalid facade" in e for e in self.errors()))
+
+    def test_upstream_defaults(self):
+        self.sdk["dependencies"][0]["uses_default_features"] = True
+        self.assertTrue(any("invalid facade" in e for e in self.errors()))
+
+    def test_external_dependency(self):
+        dep = copy.deepcopy(self.sdk["dependencies"][0])
+        dep["name"] = "tokio"
+        dep["kind"] = "dev"
+        self.sdk["dependencies"].append(dep)
+        self.assertTrue(any("invalid facade" in e for e in self.errors()))
+
+    def test_wrong_git_source(self):
+        self.workspace["workspace"]["dependencies"]["async-lattice"]["git"] = "https://example.org/async"
+        self.assertTrue(any("canonical pinned" in e for e in self.errors()))
+
+    def test_unpinned_revision(self):
+        self.workspace["workspace"]["dependencies"]["async-lattice"]["rev"] = "main"
+        self.assertTrue(any("canonical pinned" in e for e in self.errors()))
+
+    def test_member_override(self):
+        self.manifest["dependencies"]["async-lattice"]["features"] = ["native"]
+        self.assertTrue(any("inherit optional" in e for e in self.errors()))
+
+    def test_workspace_patch(self):
+        self.workspace["patch"] = {"crates-io": {"async-lattice": {"path": "local"}}}
+        self.assertTrue(any("source overrides" in e for e in self.errors()))
+
+    def test_new_crate(self):
+        self.data["workspace_members"].append("extra")
+        self.data["packages"].append({"id": "extra", "name": "sdk-extra"})
+        self.assertTrue(any("one facade" in e for e in self.errors()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(BoundaryTests)
+        return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+        cwd=ROOT, text=True,
+    ))
+    with (ROOT / "Cargo.toml").open("rb") as file:
+        workspace = tomllib.load(file)
+    with (ROOT / "crates/sdk-lattice/Cargo.toml").open("rb") as file:
+        manifest = tomllib.load(file)
+    errors = violations(metadata, workspace, manifest)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    print(f"SDK declarations verified: {len(DEPS)} dependencies, {len(FEATURES)} features.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
