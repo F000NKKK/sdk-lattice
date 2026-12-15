@@ -63,3 +63,25 @@ canonical dependency identity and absence of external async runtimes per CI.
 Exercise native integrations on the actual target OS. Coordinate revision
 pins including integration and benchmark crates before release. This
 architecture describes the development workspace, not a release guarantee.
+
+## Executable declaration boundaries
+
+The independent architecture CI job runs [tools/check_architecture.py](tools/check_architecture.py)
+at the workspace MSRV. It verifies the single facade crate, the eleven optional
+workspace dependencies with disabled defaults, canonical Git sources with explicit
+revision pins, and the declared feature graph. Platform selectors are weak edges;
+implementation dependencies must not select unrelated SDK modules. New crates,
+feature edges or source overrides require architecture review. Revision hashes
+may change through coordinated updates; this checker does not prove that the
+resolved transitive graph has one identity for each shared type.
+
+Run from the workspace root with Cargo and Python 3.11 or newer:
+
+```sh
+python3 tools/check_architecture.py --self-test
+python3 tools/check_architecture.py
+```
+
+The existing resolved-graph and compile-visibility probes remain necessary:
+`tools/check_feature_forwarding.py` and `tools/check_facade_visibility.py`.
+The declaration check does not replace them or native integration tests.
