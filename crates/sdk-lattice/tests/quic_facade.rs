@@ -255,45 +255,56 @@ fn turns_retained_packet_history_into_ack_through_sdk() {
 #[test]
 fn the_sdk_exposes_recovery_deadlines_without_starting_a_runtime() {
     use sdk_lattice::protocols::quic::model::{
-        AckRange, PacketNumber, PacketNumberSpace, ProbePhase, RecoveryAction, RecoveryDeadline,
-        RecoveryTimers, RttEstimator, SentPacket, SentPackets, SpaceTimers,
+        AckDelayPolicy, AckRange, PacketNumber, PacketNumberSpace, ProbeBackoff, ProbePhase,
+        RecoveryAction, RecoveryDeadline, RecoveryTimers, RttEstimator, RttSample, SentPacket,
+        SentPackets, SpaceTimers,
     };
     use std::time::Duration;
 
     let ms = Duration::from_millis;
     let mut sent = SentPackets::new(2);
     for (number, timestamp) in [(0, ms(9)), (1, ms(10))] {
-        sent.record_send(
-            SentPacket {
-                number: PacketNumber::new(number).unwrap(),
-                sent_at: timestamp,
-            },
-            true,
-        )
+        sent.record_ack_eliciting_send(SentPacket {
+            number: PacketNumber::new(number).unwrap(),
+            sent_at: timestamp,
+        })
         .unwrap();
     }
-    sent.apply_validated_ack(
-        &[AckRange {
-            smallest: 1,
-            largest: 1,
-        }],
-        |packet| assert_eq!(packet.number.get(), 1),
-    )
-    .unwrap();
-    let rtt = RttEstimator::new(ms(16));
+    let mut backoff = ProbeBackoff::default();
+    backoff.probe_sent();
+    let evidence = sent
+        .apply_ack_with_evidence(
+            [AckRange {
+                smallest: 1,
+                largest: 1,
+            }]
+            .into_iter(),
+            |packet| assert_eq!(packet.number.get(), 1),
+        )
+        .unwrap();
+    let mut rtt = RttEstimator::default();
     let now = ms(26);
+    rtt.observe(
+        RttSample::from_ack(
+            now,
+            evidence.largest_newly_acked.map(|p| p.sent_at),
+            evidence.newly_acked_ack_eliciting,
+        )
+        .unwrap(),
+        Duration::ZERO,
+        AckDelayPolicy::Ignore,
+    );
+    backoff.acknowledged(evidence.largest_newly_acked.is_some(), true);
+    assert_eq!(backoff.exponent(), 0);
     let loss_at = sent.detect_losses(now, rtt.loss_thresholds(ms(1)), |_, _| {
         panic!("packet is not yet due for a loss check")
     });
     let timers = RecoveryTimers {
-        handshake: SpaceTimers {
-            loss_at,
-            last_ack_eliciting_send: Some(ms(10)),
-        },
+        handshake: SpaceTimers::from_journal(&sent, loss_at),
         ..RecoveryTimers::default()
     };
     assert_eq!(
-        timers.next_deadline(now, &rtt, ms(1), ProbePhase::Handshake, 0),
+        timers.next_deadline(now, &rtt, ms(1), ProbePhase::Handshake, backoff.exponent()),
         Some(RecoveryDeadline {
             space: PacketNumberSpace::Handshake,
             at: ms(27),
