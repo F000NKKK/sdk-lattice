@@ -36,3 +36,12 @@ fn http3_wire_exposes_static_qpack_without_a_quic_provider() {
     assert_eq!(payload, [0, 0, 0xd4, 0xec]);
     assert_eq!(decode(&payload, limits).unwrap(), fields);
 }
+
+#[cfg(feature = "http3")]
+#[test]
+fn http3_client_profile_preserves_the_wire_api() {
+    use sdk_lattice::protocols::http::{http3::Http3Client, model::Version};
+    let endpoint = "127.0.0.1:443".parse().unwrap();
+    let _client = Http3Client::new((), (), endpoint, "localhost", "localhost");
+    assert_ne!(Version::Http3, Version::Http2);
+}

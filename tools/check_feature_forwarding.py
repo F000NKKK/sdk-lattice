@@ -108,6 +108,9 @@ def check_platform_selection():
         "http3-wire": ({"http", "http3-wire"}, {
             "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
         }),
+        "http3": ({"http", "http3-wire", "http3"}, {
+            "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
+        }),
         "net-async": ({"net", "net-async"}, {"net-lattice"}),
         "tunnel": ({"tunnel"}, {"tunnel-lattice"}),
     }

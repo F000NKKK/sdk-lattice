@@ -64,6 +64,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `http2` | HTTP/2 one-shot client, frames, settings, flow control, stream state and HPACK |
 | `http2-server` | HTTP/2 server: one exchange on an accepted stream |
 | `http3-wire` | HTTP/3 frames, initial SETTINGS and static QPACK; does not open the QUIC facade |
+| `http3` | One-shot HTTP/3 client over an explicit QUIC provider; no native endpoint or public QUIC facade is enabled. |
 | `http-hpack` | Standalone HPACK codecs without selecting HTTP/2 |
 | `tls` | TLS handshake and session contracts, without a TLS engine |
 | `tls-ring` / `tls-aws-lc` | Explicit Rustls crypto provider options |
@@ -112,7 +113,7 @@ No third-party tunnel backend or runtime is selectable through SDK features.
 DNS options use the shared Transport, TLS and HTTP Lattice providers.
 Choose `dns-lattice-tls-ring` or `dns-lattice-tls-aws-lc` for an explicit
 Rustls backend. The native DNS transport uses cross-platform Transport Lattice.
-DoQ and HTTP/3 await the native QUIC engine. Legacy DNS and Tunnel adapters
+Native DoQ and DoH/3 in DNS Lattice still need a native QUIC endpoint. Legacy DNS and Tunnel adapters
 are not exposed through the SDK.
 
 See [Feature and backend selection](FEATURES.md) for all components and extension rules.

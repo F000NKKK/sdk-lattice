@@ -53,6 +53,7 @@ FEATURES = {
     "http2": {"http", "http-lattice/http2"},
     "http2-server": {"http2", "http-lattice/http2-server"},
     "http3-wire": {"http", "http-lattice/http3-wire"},
+    "http3": {"http3-wire", "http-lattice/http3"},
     "http-hpack": {"http", "http-lattice/hpack"},
     "tls": {"dep:async-lattice", "dep:tls-lattice"},
     "https": {"http1", "dep:tls-lattice", "http-lattice/tls"},
