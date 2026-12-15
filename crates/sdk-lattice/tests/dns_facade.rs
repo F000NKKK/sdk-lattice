@@ -390,3 +390,62 @@ fn edns_retry_and_tcp_fallback_share_the_native_sdk_dns_facade() {
         })
         .unwrap();
 }
+
+#[cfg(all(
+    feature = "dns-lattice-transport",
+    any(
+        all(target_os = "linux", feature = "linux"),
+        all(target_os = "windows", feature = "windows"),
+        all(target_os = "macos", feature = "macos")
+    )
+))]
+#[test]
+fn native_sdk_dns_serves_udp_without_enabling_the_memory_facade() {
+    use async_lattice::{native::Runtime, runtime::oneshot};
+    use sdk_lattice::protocols::dns::{
+        engine::Resolver,
+        model::{Rcode, SplitDnsPolicy},
+        server::{RequestHandler, TransportDatagramListener},
+    };
+    use std::{
+        num::NonZeroUsize,
+        sync::Arc,
+        time::{Duration, Instant},
+    };
+    use transport_lattice::{
+        NativeProvider,
+        platform::{ConnectedUdpSocket, UdpConnect},
+    };
+
+    let mut runtime = Runtime::new().unwrap();
+    let transport = NativeProvider::new(runtime.handle().reactor().clone());
+    runtime.block_on_until(Instant::now() + Duration::from_secs(5), async {
+        let local = "127.0.0.1:0".parse().unwrap();
+        let listener = TransportDatagramListener::bind(&transport, local).await.unwrap();
+        let client = transport.connect(local, listener.local_addr().unwrap()).await.unwrap();
+        let handler = RequestHandler::new(Arc::new(
+            Resolver::builder(SplitDnsPolicy::builder().build()).build(),
+        ));
+        let (stop, shutdown) = oneshot::channel();
+        let server = handler.serve_datagrams_until(&listener, NonZeroUsize::MIN, async {
+            shutdown.await.unwrap();
+        });
+        let requests = async {
+            let query = Message::decode(
+                b"\x91\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x04test\x00\x00\x01\x00\x01",
+            ).unwrap();
+            client.send(&query.encode().unwrap()).await.unwrap();
+            let mut buffer = [0; 512];
+            let received = client.recv(&mut buffer).await.unwrap();
+            assert!(!received.truncated);
+            let answer = Message::decode(&buffer[..received.len]).unwrap();
+            assert!(answer.header.qr);
+            assert_eq!(answer.header.id, query.header.id);
+            assert_eq!(answer.questions, query.questions);
+            assert_eq!(answer.header.rcode, Rcode::ServFail);
+            stop.send(()).unwrap();
+        };
+        let (result, ()) = async_lattice::join!(server, requests);
+        result.unwrap();
+    }).unwrap();
+}
