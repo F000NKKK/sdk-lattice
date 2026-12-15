@@ -90,13 +90,20 @@ def violations(metadata, workspace, manifest):
     if seen != DEPS:
         errors.append(f"SDK dependency names differ: {sorted(seen ^ DEPS)}")
 
-    # The workspace owns Git pins, not each member. Do not freeze specific
-    # hashes: coordinated revision updates remain possible.
+    # The workspace owns released Materia and development Git pins.
+    # Coordinated revisions remain possible without changing the boundary.
     pins = workspace.get("workspace", {}).get("dependencies", {})
     if set(pins) != DEPS:
         errors.append("workspace dependency inventory differs from policy")
     for name in sorted(DEPS):
         pin = pins.get(name, {})
+        if name == "mem-materia":
+            if (not isinstance(pin, dict)
+                    or set(pin) != {"version", "default-features"}
+                    or not re.fullmatch(r"=\d+\.\d+\.\d+", str(pin.get("version", "")))
+                    or pin.get("default-features") is not False):
+                errors.append(f"{name}: expected an exact crates.io release without defaults")
+            continue
         if (not isinstance(pin, dict)
                 or pin.get("git") != f"https://github.com/F000NKKK/{name}"
                 or not re.fullmatch(r"[0-9a-f]{40}", str(pin.get("rev", "")))
@@ -142,6 +149,9 @@ def fixture():
                "version": "0.1.0", "default-features": False}
         for name in DEPS
     }}}
+    workspace["workspace"]["dependencies"]["mem-materia"] = {
+        "version": "=0.2.0", "default-features": False,
+    }
     manifest = {"dependencies": {
         name: {"workspace": True, "optional": True} for name in DEPS
     }}
@@ -206,6 +216,11 @@ class BoundaryTests(unittest.TestCase):
         dep["kind"] = "dev"
         self.sdk["dependencies"].append(dep)
         self.assertTrue(any("invalid facade" in e for e in self.errors()))
+
+    def test_unpinned_materia_version(self):
+        self.workspace["workspace"]["dependencies"]["mem-materia"]["version"] = "0.2.0"
+        self.assertTrue(any("exact crates.io release" in error for error in
+                            violations(self.data, self.workspace, self.manifest)))
 
     def test_wrong_git_source(self):
         self.workspace["workspace"]["dependencies"]["async-lattice"]["git"] = "https://example.org/async"

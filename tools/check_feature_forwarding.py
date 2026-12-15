@@ -4,6 +4,7 @@
 import json
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 
@@ -31,6 +32,8 @@ def main():
     sdk, = (package for package in data["packages"]
             if package["name"] == "sdk-lattice" and package["id"] in data["workspace_members"])
     errors = []
+    with (WORKSPACE / "Cargo.toml").open("rb") as source:
+        version = tomllib.load(source)["workspace"]["dependencies"]["mem-materia"]["version"]
     for name in (
         "async-lattice", "link-lattice-model", "mem-materia",
         "mem-materia-core", "mem-materia-platform", "mem-materia-backend-native",
@@ -38,6 +41,11 @@ def main():
         options = [package for package in data["packages"] if package["name"] == name]
         if len(options) != 1:
             errors.append(f"{name}: expected one shared package identity, found {len(options)}")
+        elif name.startswith("mem-materia"):
+            package = options[0]
+            if (package["source"] != "registry+https://github.com/rust-lang/crates.io-index"
+                    or "=" + package["version"] != version):
+                errors.append(f"{name}: expected the shared crates.io release {version}")
     checked = 0
     switches = [item for group in sdk["features"].values() for item in group]
     for dep in sdk["dependencies"]:
