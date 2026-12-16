@@ -71,6 +71,7 @@ FEATURES = {
     },
     "dns-lattice-http": {"dns-lattice-tls", "dns-lattice/lattice-http", "http-lattice/tls"},
     "dns-lattice-http2": {"dns-lattice-http", "dns-lattice/lattice-http2"},
+    "dns-lattice-doq": {"dns", "dns-lattice/lattice-doq"},
     "flow": {"dep:flow-lattice"},
     "link": {"dep:link-lattice"},
     "ip": {"dep:ip-lattice"},

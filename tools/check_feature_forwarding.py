@@ -111,6 +111,7 @@ def check_platform_selection():
         "http3": ({"http", "http3-wire", "http3"}, {
             "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
         }),
+        "dns-lattice-doq": ({"dns", "dns-lattice-doq"}, {"dns-lattice"}),
         "net-async": ({"net", "net-async"}, {"net-lattice"}),
         "tunnel": ({"tunnel"}, {"tunnel-lattice"}),
     }
@@ -157,6 +158,21 @@ def check_platform_selection():
                 assert not packages & FORBIDDEN_RUNTIMES, (
                     features, packages,
                 )
+            if capability == "dns-lattice-doq":
+                graph = subprocess.check_output(
+                    ["cargo", "tree", "-p", "sdk-lattice",
+                     "--no-default-features", "--features", features,
+                     "--target", target, "--edges", "normal,build",
+                     "--prefix", "none", "--format", "{p}"],
+                    cwd=WORKSPACE, text=True,
+                )
+                quic = {line.removesuffix(" (*)") for line in graph.splitlines()
+                        if line.startswith("quic-lattice ")}
+                assert len(quic) == 1, (features, quic)
+                packages = {line.split()[0] for line in graph.splitlines()}
+                assert not packages & (FORBIDDEN_RUNTIMES | {
+                    "quinn", "quinn-proto", "quinn-udp", "hyper", "rustls",
+                }), (features, packages)
             if capability == "tunnel":
                 selected = direct["tunnel-lattice"]
                 assert "async" in selected and "tun-rs" not in selected, (features, direct)

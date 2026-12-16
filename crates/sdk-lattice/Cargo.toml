@@ -93,6 +93,7 @@ dns-native-transport = ["dns-lattice-transport", "dns-lattice/native-transport",
 dns-lattice-tls = ["dns-lattice-transport", "dns-lattice/lattice-tls", "dep:tls-lattice"]
 dns-lattice-http = ["dns-lattice-tls", "dns-lattice/lattice-http", "http-lattice/tls"]
 dns-lattice-http2 = ["dns-lattice-http", "dns-lattice/lattice-http2"]
+dns-lattice-doq = ["dns", "dns-lattice/lattice-doq"]
 dns-lattice-tls-ring = ["dns-lattice-tls", "dns-lattice/lattice-tls-ring", "tls-lattice/rustls-ring"]
 dns-lattice-tls-aws-lc = ["dns-lattice-tls", "dns-lattice/lattice-tls-aws-lc", "tls-lattice/rustls-aws-lc"]
 

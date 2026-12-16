@@ -32,6 +32,38 @@ def check(root, feature, facade, hidden, expected):
         cmd = ["cargo", "check", "--manifest-path", str(manifest), "--target-dir", str(root / "target")]
         visible = subprocess.run(cmd, capture_output=True, text=True)
         assert visible.returncode == 0, visible.stdout + visible.stderr
+        if explicit and feature == "dns-lattice-doq":
+            source.write_text(r'''
+use sdk_lattice::{
+    protocols::{
+        dns::{core::Result, model::Message, server::RequestHandler,
+              upstream::resolve_lattice_doq_on_connection},
+        quic::platform::Connection,
+    },
+    runtime::runtime::timer::Clock,
+};
+use std::time::Duration;
+
+pub async fn client_query(
+    connection: &impl Connection,
+    clock: &impl Clock,
+    query: &Message,
+    timeout: Duration,
+) -> Result<Message> {
+    resolve_lattice_doq_on_connection(connection, clock, timeout, query).await
+}
+
+pub async fn server_exchange(
+    handler: &RequestHandler,
+    connection: &impl Connection,
+    clock: &impl Clock,
+    timeout: Duration,
+) -> Result<bool> {
+    handler.serve_lattice_doq_exchange(connection, clock, timeout).await
+}
+'''.lstrip())
+            composed = subprocess.run(cmd, capture_output=True, text=True)
+            assert composed.returncode == 0, composed.stdout + composed.stderr
         if not explicit:
             meta = subprocess.check_output(
                 ["cargo", "metadata", "--format-version", "1", "--manifest-path", str(manifest)],
@@ -124,6 +156,12 @@ def main():
             root, "dns-lattice-http2", "protocols::dns::server::NativeDohListenerSettings",
             stack + ["protocols::tls", "protocols::http"],
             LOWER | {"tls-lattice", "http-lattice"},
+        )
+        check(
+            root, "dns-lattice-doq",
+            "protocols::dns::upstream::{LatticeDoqBackend, LatticeDoqConfig, resolve_lattice_doq_on_connection}",
+            stack + ["protocols::quic", "protocols::tls", "protocols::http"],
+            {"dns-lattice"},
         )
         check(root, "quic", "protocols::quic", stack, LOWER)
         for feature in ("quic-tls-ring", "quic-tls-aws-lc"):

@@ -78,6 +78,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
 | `dns-lattice-http` | DNS-over-HTTPS POST over the shared HTTP Lattice client, without Tokio |
 | `dns-lattice-http2` | DoH/2 client and listener (GET and POST), with mandatory h2 ALPN and no public HTTP facade; opt-in bounded sequential listener |
+| `dns-lattice-doq` | DNS-over-QUIC over a caller-supplied QUIC provider, without exposing the SDK QUIC facade |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Independent DNSSEC support options |
 | `flow` | Compile and evaluate policies; publish immutable snapshots without OS changes |
 | `link` | Ethernet frame views and link-layer types |
@@ -115,7 +116,13 @@ No third-party tunnel backend or runtime is selectable through SDK features.
 DNS options use the shared Transport, TLS and HTTP Lattice providers.
 Choose `dns-lattice-tls-ring` or `dns-lattice-tls-aws-lc` for an explicit
 Rustls backend. The native DNS transport uses cross-platform Transport Lattice.
-Native DoQ and DoH/3 in DNS Lattice still need a native QUIC endpoint. Legacy DNS and Tunnel adapters
+With `dns-lattice-doq`, supply a QUIC provider that authenticates TLS 1.3
+with ALPN `doq` and disables early data. The SDK exposes
+`LatticeDoqBackend`, `resolve_lattice_doq_on_connection`, and the server's
+`RequestHandler::serve_lattice_doq_exchange` through `protocols::dns`.
+Enable `quic` separately to access the QUIC facade. This profile does not
+supply a native endpoint or connection pool; native DoQ and DoH/3 still
+need a QUIC engine. Legacy DNS and Tunnel adapters
 are not exposed through the SDK.
 
 See [Feature and backend selection](FEATURES.md) for all components and extension rules.
