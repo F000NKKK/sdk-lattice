@@ -118,11 +118,12 @@ fn dns_only_profile_serves_native_doh2_get_and_post() {
                 .unwrap();
             let address = listener.local_addr().unwrap();
             let (done, stop) = oneshot::channel();
-            let serve = handler.serve_transport_doh_http2_until(
+            let serve = handler.serve_transport_doh_http2_sequential_until(
                 &listener,
                 &server,
                 &clock,
                 &settings,
+                NonZeroUsize::new(2).unwrap(),
                 async { stop.await.unwrap() },
             );
             let client = async {

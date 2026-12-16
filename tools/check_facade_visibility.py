@@ -116,7 +116,8 @@ def main():
             stack + ["protocols::tls"], LOWER | {"tls-lattice"},
         )
         check(
-            root, "http2-server", "protocols::http::http2::server::serve_one_until",
+            root, "http2-server",
+            "protocols::http::http2::server::{serve_one_until, serve_sequential_until}",
             stack + ["protocols::tls"], LOWER,
         )
         check(
