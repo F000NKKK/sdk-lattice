@@ -65,6 +65,9 @@ jobs:
       - name: Test capability composition profile
         run: cargo test -p sdk-lattice --no-default-features --features capabilities,memory-runtime-dispatch,native-async,${{ matrix.platform }} --lib capability::tests
 
+      - name: Verify the optional runtime Materia pool through native UDP
+        run: cargo test -p sdk-lattice --no-default-features --features runtime-materia-pool,native-async,transport-native,${{ matrix.platform }} --test runtime_materia_pool
+
       - name: Check minimal SDK
         run: cargo check --workspace --no-default-features
 
