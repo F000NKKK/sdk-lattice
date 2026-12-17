@@ -8,7 +8,7 @@ to import `sdk_lattice::network::transport` directly.
 
 | SDK area | Base and public API | Extensions and backend choices | Limits |
 | --- | --- | --- | --- |
-| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support` | Native readiness and explicit worker pool on Linux, Windows and macOS; test support is not a backend. |
+| Async | `runtime` → `runtime` | `native-async`, `runtime-test-support`, `runtime-materia-pool` | Native readiness and explicit worker pool on Linux, Windows and macOS; test support is not a backend. |
 | Link | `link` → `network::link` | None | Ethernet models and codecs, not packet capture. |
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
