@@ -46,7 +46,7 @@ jobs:
           - os: macos-latest
             platform: macos
     env:
-      FEATURES: capabilities,memory-runtime-dispatch,memory-aligned-pool,runtime,runtime-test-support,native-async,transport,http,http1,tls,https,net,net-async,tunnel,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,quic-tls-ring,quic-tls-aws-lc,http2,http2-server,http3-wire,http3,dns-lattice-http2,dns-lattice-doq,http-hpack
+      FEATURES: capabilities,memory-runtime-dispatch,memory-aligned-pool,runtime,runtime-test-support,runtime-materia-pool,native-async,transport,http,http1,tls,https,net,net-async,tunnel,dns,dns-lattice-transport,dns-native-transport,dns-lattice-tls,dns-lattice-http,dnssec-sha2,flow,transport-native,link,ip,quic,quic-tls-ring,quic-tls-aws-lc,http2,http2-server,http3-wire,http3,dns-lattice-http2,dns-lattice-doq,http-hpack
     steps:
       - uses: actions/checkout@v7
 
@@ -87,9 +87,9 @@ jobs:
             printf '%s\n' "$async_sources"
             exit 1
           fi
-          if [ "$async_sources" != 'async-lattice v0.2.0' ] ||
-             printf '%s\n' "$deps" | sed 's/ [(][*][)]$//' | grep '^async-lattice[- ]' | grep -vE '^async-lattice(-[a-z-]+)? v0\.2\.0$'; then
-            echo "An Async Lattice package does not use the published 0.2.0 release"
+          if [ "$async_sources" != 'async-lattice v0.3.0' ] ||
+             printf '%s\n' "$deps" | sed 's/ [(][*][)]$//' | grep '^async-lattice[- ]' | grep -vE '^async-lattice(-[a-z-]+)? v0\.3\.0$'; then
+            echo "An Async Lattice package does not use the published 0.3.0 release"
             exit 1
           fi
           link_sources=$(printf '%s\n' "$deps" | grep '^link-lattice-model v' | sed 's/ [(][*][)]$//' | sort -u)
