@@ -45,6 +45,7 @@ FEATURES = {
     "capabilities": {"memory", "runtime", "net", "tunnel"},
     "runtime": {"dep:async-lattice"},
     "runtime-test-support": {"runtime", "async-lattice/test-support"},
+    "runtime-materia-pool": {"runtime", "async-lattice/materia-pool"},
     "native-async": {"runtime", "async-lattice/native"},
     "transport": STACK,
     "transport-native": {"transport", "async-lattice/native", "transport-lattice/native"},
@@ -193,7 +194,7 @@ def resolved_fixture():
     _, workspace, _ = fixture()
     return {
         "packages": [
-            {"name": name, "version": "0.2.0", "source": REGISTRY}
+            {"name": name, "version": "0.3.0", "source": REGISTRY}
             for family in FOUNDATIONS.values()
             for name in sorted(family)
         ],
@@ -220,7 +221,7 @@ def fixture():
     }}}
     for name in ("async-lattice", "mem-materia"):
         workspace["workspace"]["dependencies"][name] = {
-            "version": "=0.2.0", "default-features": False,
+            "version": "=0.3.0", "default-features": False,
         }
     manifest = {"dependencies": {
         name: {"workspace": True, "optional": True} for name in DEPS
@@ -288,12 +289,12 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(any("invalid facade" in e for e in self.errors()))
 
     def test_unpinned_materia_version(self):
-        self.workspace["workspace"]["dependencies"]["mem-materia"]["version"] = "0.2.0"
+        self.workspace["workspace"]["dependencies"]["mem-materia"]["version"] = "0.3.0"
         self.assertTrue(any("exact crates.io release" in error for error in
                             violations(self.data, self.workspace, self.manifest)))
 
     def test_unpinned_async_version(self):
-        self.workspace["workspace"]["dependencies"]["async-lattice"]["version"] = "0.2.0"
+        self.workspace["workspace"]["dependencies"]["async-lattice"]["version"] = "0.3.0"
         self.assertTrue(any("exact crates.io release" in error for error in self.errors()))
 
     def test_wrong_git_source(self):
@@ -355,11 +356,11 @@ class ResolvedTests(unittest.TestCase):
     def test_wrong_version(self):
         package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-platform")
         package["version"] = "0.2.1"
-        self.assertTrue(any("expected crates.io 0.2.0" in e for e in self.errors()))
+        self.assertTrue(any("expected crates.io 0.3.0" in e for e in self.errors()))
 
     def test_unreviewed_family_member(self):
         self.data["packages"].append({
-            "name": "async-lattice-backend-extra", "version": "0.2.0", "source": REGISTRY,
+            "name": "async-lattice-backend-extra", "version": "0.3.0", "source": REGISTRY,
         })
         self.assertTrue(any("unexpected foundation crate" in e for e in self.errors()))
 
