@@ -56,6 +56,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | --- | --- |
 | `runtime` | Portable Async Lattice I/O traits, tasks and timers |
 | `runtime-test-support` | Async Lattice utilities for deterministic tests |
+| `runtime-materia-pool` | Optional Async Lattice integration with the Materia pool |
 | `native-async` | Native reactor and explicit worker pool |
 | `transport` | Canonical transport types, codecs and provider traits |
 | `transport-native` | Native Transport Lattice provider on the selected OS |
