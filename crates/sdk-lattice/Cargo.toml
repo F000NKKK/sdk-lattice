@@ -61,6 +61,7 @@ memory-runtime-dispatch = ["memory-native", "mem-materia/runtime-dispatch"]
 capabilities = ["memory", "runtime", "net", "tunnel"]
 runtime = ["dep:async-lattice"]
 runtime-test-support = ["runtime", "async-lattice/test-support"]
+runtime-materia-pool = ["runtime", "async-lattice/materia-pool"]
 native-async = ["runtime", "async-lattice/native"]
 # dep: entries activate implementation crates without opening SDK facades.
 transport = ["dep:async-lattice", "dep:transport-lattice", "dep:link-lattice", "dep:ip-lattice"]
