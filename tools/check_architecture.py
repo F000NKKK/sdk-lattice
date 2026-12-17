@@ -329,6 +329,18 @@ class ResolvedTests(unittest.TestCase):
     def test_allowed(self):
         self.assertEqual(self.errors(), [])
 
+    def test_release_bump_follows_manifest_and_rejects_stale_backend(self):
+        for facade in FOUNDATIONS:
+            self.workspace["workspace"]["dependencies"][facade]["version"] = "=0.4.0"
+        for package in self.data["packages"]:
+            package["version"] = "0.4.0"
+        self.assertEqual(self.errors(), [])
+        backend = next(p for p in self.data["packages"]
+                       if p["name"] == "async-lattice-backend-darwin")
+        backend["version"] = "0.3.0"
+        self.assertEqual(len(self.errors()), 1)
+        self.assertIn("async-lattice-backend-darwin: expected crates.io 0.4.0", self.errors()[0])
+
     def test_same_version_different_source(self):
         for source in (
             "git+https://github.com/F000NKKK/async-lattice#deadbeef",

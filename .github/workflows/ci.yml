@@ -81,24 +81,8 @@ jobs:
         shell: bash
         run: |
           deps=$(cargo tree --color never -p sdk-lattice --all-features -e normal,build,dev --prefix none --format '{p}')
-          async_sources=$(printf '%s\n' "$deps" | grep '^async-lattice v' | sed 's/ [(][*][)]$//' | sort -u)
-          if [ "$(printf '%s\n' "$async_sources" | grep -c '^async-lattice v')" -ne 1 ]; then
-            echo "Expected exactly one Async Lattice package identity"
-            printf '%s\n' "$async_sources"
-            exit 1
-          fi
-          if [ "$async_sources" != 'async-lattice v0.3.0' ] ||
-             printf '%s\n' "$deps" | sed 's/ [(][*][)]$//' | grep '^async-lattice[- ]' | grep -vE '^async-lattice(-[a-z-]+)? v0\.3\.0$'; then
-            echo "An Async Lattice package does not use the published 0.3.0 release"
-            exit 1
-          fi
-          link_sources=$(printf '%s\n' "$deps" | grep '^link-lattice-model v' | sed 's/ [(][*][)]$//' | sort -u)
-          if [ "$(printf '%s\n' "$link_sources" | grep -c '^link-lattice-model v')" -ne 1 ]; then
-            echo "Expected exactly one canonical Link Lattice model package identity"
-            printf '%s\n' "$link_sources"
-            exit 1
-          fi
-          for package in tls-lattice http-lattice dns-lattice transport-lattice mem-materia mem-materia-core mem-materia-platform mem-materia-backend-native; do
+          # --resolved owns version and crates.io identity for Async/Materia.
+          for package in tls-lattice http-lattice dns-lattice transport-lattice transport-lattice-tcp transport-lattice-udp link-lattice-model ip-lattice-model ip-lattice-ipv4 ip-lattice-ipv6; do
             sources=$(printf '%s\n' "$deps" | grep "^$package v" | sed 's/ [(][*][)]$//' | sort -u)
             if [ "$(printf '%s\n' "$sources" | grep -c "^$package v")" -ne 1 ]; then
               echo "Expected exactly one $package package identity"
