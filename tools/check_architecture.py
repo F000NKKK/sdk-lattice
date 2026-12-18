@@ -199,8 +199,8 @@ def resolved_fixture():
     _, workspace, _ = fixture()
     return {
         "packages": [
-            {"name": name, "version": "0.3.0", "source": REGISTRY}
-            for family in FOUNDATIONS.values()
+            {"name": name, "version": workspace["workspace"]["dependencies"][facade]["version"][1:], "source": REGISTRY}
+            for facade, family in FOUNDATIONS.items()
             for name in sorted(family)
         ] + [{"name": "cap-potentia-core", "version": "0.1.0", "source": REGISTRY}],
     }, workspace
@@ -226,7 +226,7 @@ def fixture():
     }}}
     for name in ("async-lattice", "mem-materia", "cap-potentia-core"):
         workspace["workspace"]["dependencies"][name] = {
-            "version": "=0.3.0", "default-features": False,
+            "version": "=0.5.0", "default-features": False,
         }
     workspace["workspace"]["dependencies"]["cap-potentia-core"]["version"] = "=0.1.0"
     manifest = {"dependencies": {
@@ -337,16 +337,16 @@ class ResolvedTests(unittest.TestCase):
 
     def test_release_bump_follows_manifest_and_rejects_stale_backend(self):
         for facade in FOUNDATIONS:
-            self.workspace["workspace"]["dependencies"][facade]["version"] = "=0.4.0"
+            self.workspace["workspace"]["dependencies"][facade]["version"] = "=0.6.0"
         for package in self.data["packages"]:
             if package["name"] != "cap-potentia-core":
-                package["version"] = "0.4.0"
+                package["version"] = "0.6.0"
         self.assertEqual(self.errors(), [])
         backend = next(p for p in self.data["packages"]
                        if p["name"] == "async-lattice-backend-darwin")
-        backend["version"] = "0.3.0"
+        backend["version"] = "0.5.0"
         self.assertEqual(len(self.errors()), 1)
-        self.assertIn("async-lattice-backend-darwin: expected crates.io 0.4.0", self.errors()[0])
+        self.assertIn("async-lattice-backend-darwin: expected crates.io 0.6.0", self.errors()[0])
 
     def test_same_version_different_source(self):
         for source in (
@@ -380,7 +380,7 @@ class ResolvedTests(unittest.TestCase):
     def test_wrong_version(self):
         package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-platform")
         package["version"] = "0.2.1"
-        self.assertTrue(any("expected crates.io 0.3.0" in e for e in self.errors()))
+        self.assertTrue(any("expected crates.io 0.5.0" in e for e in self.errors()))
 
     def test_unreviewed_family_member(self):
         self.data["packages"].append({
