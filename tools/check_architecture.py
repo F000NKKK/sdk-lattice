@@ -40,6 +40,7 @@ STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
 FEATURES = {
     "memory": {"dep:mem-materia", "dep:cap-potentia-core"},
     "memory-native": {"memory", "mem-materia/native"},
+    "memory-sharded-pool": {"memory-native", "mem-materia/sharded-pool"},
     "memory-aligned-pool": {"memory-native", "mem-materia/aligned-pool"},
     "memory-runtime-dispatch": {"memory-native", "mem-materia/runtime-dispatch"},
     "capabilities": {"memory", "runtime", "net", "tunnel"},
@@ -61,6 +62,7 @@ FEATURES = {
     "net": {"dep:net-lattice", "dep:cap-potentia-core"},
     "net-async": {"net", "net-lattice/async"},
     "tunnel": {"dep:tunnel-lattice", "dep:cap-potentia-core"},
+    "tunnel-ethernet": {"tunnel", "tunnel-lattice/ethernet"},
     "dns": {"dep:dns-lattice"},
     "dns-lattice-transport": STACK | {"dns", "dns-lattice/lattice-transport"},
     "dns-native-transport": {
