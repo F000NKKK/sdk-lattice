@@ -18,6 +18,11 @@
 
 ---
 
+Опубликованные зависимости workspace: Mem Materia 0.5.0, Async Lattice 0.5.0,
+Cap Potentia Core 0.1.0 и Link Lattice 0.1.0 из crates.io.
+Остальные компоненты закреплены на согласованных Git-ревизиях.
+Link предоставляет кодеки кадров и модели; ввод-вывод туннельных устройств относится к Tunnel Lattice.
+
 ## 📖 Обзор
 
 Одна зависимость SDK открывает Async, Transport, TLS, HTTP, Net, Tunnel,
