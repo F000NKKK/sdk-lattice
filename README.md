@@ -28,6 +28,11 @@ One SDK dependency exposes Async, Transport, TLS, HTTP, Net, Tunnel, DNS,
 Flow, Link, IP and QUIC Lattice.
 The development workspace requires Rust 1.100 or newer.
 
+The workspace pins published Mem Materia 0.5.0, Async Lattice 0.5.0,
+Cap Potentia Core 0.1.0 and Link Lattice 0.1.0 from crates.io.
+Other components remain pinned to coordinated Git revisions. Link provides
+frame codecs and models; tunnel device I/O belongs to Tunnel Lattice.
+
 ## API layout
 
 - `sdk_lattice::protocols`: `http`, `dns`, `tls`, `quic`.
