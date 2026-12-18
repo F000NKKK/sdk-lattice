@@ -252,7 +252,7 @@ mod tests {
         });
         let runtime = Query::new(|| {
             counts[1].set(counts[1].get() + 1);
-            AsyncCapability::BMI2
+            AsyncCapability::IO_READINESS
         });
         let net = Query::new(|| {
             counts[2].set(counts[2].get() + 1);
@@ -270,8 +270,8 @@ mod tests {
         assert_eq!(counts.each_ref().map(Cell::get), [0; 4]);
         assert!(providers.supports(Capability::Memory(MemoryCapability::AVX2)));
         assert_eq!(counts.each_ref().map(Cell::get), [1, 0, 0, 0]);
-        assert!(providers.supports(Capability::Async(AsyncCapability::BMI2)));
-        assert!(!providers.supports(Capability::Async(AsyncCapability::EPOLL)));
+        assert!(providers.supports(Capability::Async(AsyncCapability::IO_READINESS)));
+        assert!(providers.supports(Capability::Async(AsyncCapability::empty())));
         assert!(providers.supports(Capability::Net(NetCapability::IPV6)));
         assert!(providers.supports(Capability::Tunnel(TunnelCapability::DEVICE_MUTATION)));
         assert_eq!(counts.each_ref().map(Cell::get), [1, 2, 1, 1]);
@@ -280,7 +280,7 @@ mod tests {
             Some(Capability::Net(NetCapability::IPV6))
         );
         assert_eq!(counts.each_ref().map(Cell::get), [1, 2, 2, 1]);
-        assert!(!Providers::new().supports(Capability::Memory(MemoryCapability::NONE)));
+        assert!(!Providers::new().supports(Capability::Memory(MemoryCapability::empty())));
         assert!(!Providers::new().supports(Capability::Net(NetCapability::empty())));
         let before = counts.each_ref().map(Cell::get);
         assert!(!providers.supports_all(&[
@@ -299,13 +299,14 @@ mod tests {
         any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     #[test]
-    fn native_providers_compose_without_duplicate_detection() {
+    fn native_memory_and_uninitialized_runtime_preserve_scope() {
         let memory = mem_materia::native::hardware::NativeCapabilities;
-        let runtime = async_lattice::native::capability::NativeCapabilities;
+        let runtime = Query::new(AsyncCapability::empty);
         let providers = Providers::new().with_memory(&memory).with_async(&runtime);
         assert_eq!(
             providers.supports(Capability::Memory(MemoryCapability::BMI2)),
-            providers.supports(Capability::Async(AsyncCapability::BMI2))
+            MemoryCapabilityProvider::supports(&memory, MemoryCapability::BMI2)
         );
+        assert!(!providers.supports(Capability::Async(AsyncCapability::IO_READINESS)));
     }
 }
