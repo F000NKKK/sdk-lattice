@@ -20,10 +20,10 @@ async-lattice = { version = "=0.5.0", default-features = false }
 http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "12855d64313cc27d37f4d087ffc34693227ad056", version = "0.1.0", default-features = false }
 transport-lattice = { git = "https://github.com/F000NKKK/transport-lattice", rev = "9f815ce5440b2e5ea8bca7b3f0b71bd38eb79793", version = "0.1.0", default-features = false }
 tls-lattice = { git = "https://github.com/F000NKKK/tls-lattice", rev = "2e8b579b2d6a21944c727c9ddfea5153d12d70f5", version = "0.1.0", default-features = false }
-net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "a3d1befdd99b4fa1f2b47b6e63106c7ab5778198", version = "2.0.0", default-features = false }
-tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "6c90c090e822e7898adae064f8c918f311c667c4", version = "0.6.0", default-features = false }
+net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "62cf17c76facf4c49cd2693132c41726e690b185", version = "2.0.0", default-features = false }
+tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "633ef4c9417140ca3fe3a9a9e95ea2410f01a085", version = "0.6.0", default-features = false }
 dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "99bb8edf7e70b4d5208c2c21c7c0d87fa857cabd", version = "1.2.0", default-features = false }
 flow-lattice = { git = "https://github.com/F000NKKK/flow-lattice", rev = "ee6fe96a94cdc2f5ffab836da90059ef12c7f481", version = "0.1.0", default-features = false }
-link-lattice = { git = "https://github.com/F000NKKK/link-lattice", rev = "323ed9c0b56d4bf228e9544887baa9d71ef9e201", version = "0.1.0", default-features = false }
+link-lattice = { version = "=0.1.0", default-features = false }
 ip-lattice = { git = "https://github.com/F000NKKK/ip-lattice", rev = "299e7d397a52697ef1822ffb474552a58e670860", version = "0.1.0", default-features = false }
 quic-lattice = { git = "https://github.com/F000NKKK/quic-lattice", rev = "01c276c8e3ec40ab607af37a6397d97687757597", version = "0.1.0", default-features = false }
