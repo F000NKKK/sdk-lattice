@@ -306,3 +306,9 @@ root re-exports all enabled providers and routes queries through one typed,
 domain-tagged interface. No shared hardware crate or cross-domain type
 identity; no raw mask casts or global unions that mix provider scope.
 Keep feature activation explicit and dependency pins coherent.
+
+Cap Potentia is the sole generic capability engine. Use its associated-set
+provider contract and requirement evaluation; SDK composition only routes
+requests to explicitly attached domain providers. Domain flags remain owned
+by their respective crates. Runtime readiness is not CPU support or device
+authorization. Pure codecs need no capability dependency.
