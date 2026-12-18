@@ -200,34 +200,20 @@ where
     }
 }
 
-#[cfg(feature = "memory")]
-impl<F: Fn() -> MemoryCapability> MemoryCapabilityProvider for Query<F, MemoryCapability> {
-    type Set = MemoryCapability;
-    fn capabilities(&self) -> MemoryCapability {
-        (self.0)()
-    }
-}
+#[cfg(any(
+    feature = "memory",
+    feature = "runtime",
+    feature = "net",
+    feature = "tunnel"
+))]
+impl<F, S> cap_potentia_core::CapabilityProvider for Query<F, S>
+where
+    F: Fn() -> S,
+    S: cap_potentia_core::NativeSet,
+{
+    type Set = S;
 
-#[cfg(feature = "runtime")]
-impl<F: Fn() -> AsyncCapability> AsyncCapabilityProvider for Query<F, AsyncCapability> {
-    type Set = AsyncCapability;
-    fn capabilities(&self) -> AsyncCapability {
-        (self.0)()
-    }
-}
-
-#[cfg(feature = "net")]
-impl<F: Fn() -> NetCapability> NetCapabilityProvider for Query<F, NetCapability> {
-    type Set = NetCapability;
-    fn capabilities(&self) -> NetCapability {
-        (self.0)()
-    }
-}
-
-#[cfg(feature = "tunnel")]
-impl<F: Fn() -> TunnelCapability> TunnelCapabilityProvider for Query<F, TunnelCapability> {
-    type Set = TunnelCapability;
-    fn capabilities(&self) -> TunnelCapability {
+    fn capabilities(&self) -> S {
         (self.0)()
     }
 }
