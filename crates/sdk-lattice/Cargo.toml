@@ -54,12 +54,12 @@ macos = [
     "ip-lattice?/macos",
     "quic-lattice?/macos",
 ]
-memory = ["dep:mem-materia"]
+memory = ["dep:mem-materia", "dep:cap-potentia-core"]
 memory-native = ["memory", "mem-materia/native"]
 memory-aligned-pool = ["memory-native", "mem-materia/aligned-pool"]
 memory-runtime-dispatch = ["memory-native", "mem-materia/runtime-dispatch"]
 capabilities = ["memory", "runtime", "net", "tunnel"]
-runtime = ["dep:async-lattice"]
+runtime = ["dep:async-lattice", "dep:cap-potentia-core"]
 runtime-test-support = ["runtime", "async-lattice/test-support"]
 runtime-materia-pool = ["runtime", "async-lattice/materia-pool"]
 native-async = ["runtime", "async-lattice/native"]
@@ -81,9 +81,9 @@ https = ["http1", "dep:tls-lattice", "http-lattice/tls"]
 https-tls-ring = ["https", "tls-lattice/rustls-ring"]
 https-tls-aws-lc = ["https", "tls-lattice/rustls-aws-lc"]
 
-net = ["dep:net-lattice"]
+net = ["dep:net-lattice", "dep:cap-potentia-core"]
 net-async = ["net", "net-lattice/async"]
-tunnel = ["dep:tunnel-lattice"]
+tunnel = ["dep:tunnel-lattice", "dep:cap-potentia-core"]
 
 dns = ["dep:dns-lattice"]
 dnssec-sha2 = ["dns", "dns-lattice/dnssec-sha2"]
@@ -108,6 +108,7 @@ quic-tls-ring = ["quic", "quic-lattice/tls-rustls-ring"]
 quic-tls-aws-lc = ["quic", "quic-lattice/tls-rustls-aws-lc"]
 
 [dependencies]
+cap-potentia-core = { version = "=0.1.0", default-features = false, optional = true }
 mem-materia = { workspace = true, optional = true }
 async-lattice = { workspace = true, optional = true }
 http-lattice = { workspace = true, optional = true }
