@@ -16,7 +16,7 @@ connections, start tasks, or configure the host by itself.
 
 Features control which modules are exposed. A transitive implementation
 dependency must not automatically open an unrelated facade module. Shared
-Git revisions must remain coherent across the dependency graph so that
+registry versions and Git revisions must remain coherent across the dependency graph so that
 identical domain types retain their identity.
 
 Packet adapters combine borrowed Ethernet/VLAN, IP and TCP/UDP views;
@@ -69,7 +69,7 @@ architecture describes the development workspace, not a release guarantee.
 The independent architecture CI job runs [tools/check_architecture.py](tools/check_architecture.py)
 at the workspace MSRV. It verifies the single facade crate, the twelve optional
 workspace dependencies with disabled defaults, exact registry releases for
-Async and Materia, canonical Git revision pins for the other components, and
+Async, Materia, Link and Cap Potentia Core, canonical Git revision pins for the other components, and
 the declared feature graph. Platform selectors are weak edges;
 implementation dependencies must not select unrelated SDK modules. New crates,
 feature edges or source overrides require architecture review. Revision hashes
@@ -98,13 +98,15 @@ union, raw bit casts, automatic OS connection, allocations or background
 threads. Query adapters can wrap facade methods that do not implement a
 provider trait directly. The capabilities convenience feature exposes all
 four contracts, not native hardware detection or network connections.
-The memory and runtime foundations use the exact published Materia and Async
-0.2.0 releases. The all-feature resolved package identity gate checks every
+The workspace uses exact published Materia and Async 0.5.0 releases,
+Link 0.1.0 and Cap Potentia Core 0.1.0. Link owns frame codecs and models;
+Tunnel owns tunnel device I/O. The all-feature resolved package identity gate checks every
 foundation crate's version and crates.io source, not only its displayed name.
 It rejects missing providers, duplicate identities and unreviewed family
 members. Run it with `python3 tools/check_architecture.py --resolved`.
 
 The capability migration pins Net, Tunnel, Transport, TLS, HTTP, DNS and
 QUIC to coordinated dependency-only revisions. The resolved graph gate
-also requires a single identity for each Materia crate and Transport.
+also requires a single registry identity for each Async, Materia and Link
+family member and Cap Potentia Core.
 No high-level protocol algorithms or provider interfaces are changed.
