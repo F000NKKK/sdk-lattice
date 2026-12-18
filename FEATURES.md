@@ -13,7 +13,7 @@ to import `sdk_lattice::network::transport` directly.
 | IP | `ip` → `network::ip` | None | IPv4/IPv6 packet views, not a socket provider. |
 | Transport | `transport` → `network::transport` | `transport-native` | Native TCP/UDP providers on Linux, Windows and macOS. |
 | Net | `net` → `network::net` | `net-async` | The target selects the OS implementation. Selecting the feature performs no OS mutation. |
-| Tunnel | `tunnel` → `network::tunnel` | — | Native Linux TUN/TAP, macOS utun and feth/BPF, Windows Wintun TUN with a trusted DLL supplied by the caller. Windows TAP is not available. |
+| Tunnel | `tunnel` → `network::tunnel` | `tunnel-ethernet` | Native Linux TUN/TAP, macOS utun and feth/BPF, Windows Wintun TUN with a trusted DLL supplied by the caller. Windows TAP is not available. |
 | TLS | `tls` → `protocols::tls` | `tls-ring`, `tls-aws-lc` | Both can compile together; choose the provider on config creation. No implicit global provider or system trust store. |
 | HTTP | `http` → `protocols::http` | `http1`, `http2`, `http2-server`, `http3-wire`, `http3`, `http-hpack`, `https`, `https-tls-ring`, `https-tls-aws-lc` | HTTP/2 client and optional server support one request per connection; named HTTPS constructors are HTTP/1.1. HPACK also works independently. `http3-wire` exposes framing, SETTINGS, static QPACK and message decoding. `http3` adds a one-shot client over an explicit QUIC provider. Neither opens the QUIC facade or supplies a production native endpoint. |
 | DNS | `dns` → `protocols::dns` | Lattice integration: `dns-lattice-transport`, `dns-native-transport`, `dns-lattice-tls`, `dns-lattice-http`, `dns-lattice-http2`, `dns-lattice-doq`, `dns-lattice-tls-ring`, `dns-lattice-tls-aws-lc`. Validation: `dnssec-sha2`, `dnssec-ring`, `dnssec-validation`. | `dns-lattice-http` provides native HTTP/1.1 DoH. `dns-lattice-http2` enables DoH/2 GET and POST with mandatory h2 ALPN, without opening the SDK HTTP facade. The native client/default listener remain one-shot; `protocols::dns::server::RequestHandler::serve_transport_doh_http2_sequential_until` opts into several replies per connection with one I/O deadline. Native TCP and DoT servers bound query resolution separately from reads and writes. UDP may borrow a caller-owned Materia slab via `DatagramBackend::with_buffer_pool`; `memory-native` exposes the allocator only on request. `dns-lattice-doq` provides client and server exchanges over caller-supplied QUIC without opening the SDK QUIC facade. No native endpoint or default crypto provider is selected; native DoQ and DoH/3 still need a QUIC engine. Legacy external-runtime adapters are not exposed. |
@@ -94,6 +94,8 @@ from the official distribution for the privileged test, not bundled in SDK.
 `memory` exposes the canonical Materia facade; `memory-native` selects its
 native storage backend and `memory-runtime-dispatch` also enables runtime
 CPU detection. `memory-aligned-pool` opts into bounded, aligned leases.
+`memory-sharded-pool` explicitly enables Materia sharded pools.
+`tunnel-ethernet` explicitly forwards the Tunnel Ethernet extension.
 With `transport-native`, pass a lease to `UdpSocket::recv_from_owned`
 to receive directly into it. Leases and their shared slices keep the slot
 checked out until the last view is dropped. The pool is not enabled by
