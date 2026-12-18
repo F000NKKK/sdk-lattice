@@ -112,8 +112,8 @@ def check_platform_selection():
             "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
         }),
         "dns-lattice-doq": ({"dns", "dns-lattice-doq"}, {"dns-lattice"}),
-        "net-async": ({"net", "net-async"}, {"net-lattice"}),
-        "tunnel": ({"tunnel"}, {"tunnel-lattice"}),
+        "net-async": ({"net", "net-async"}, {"net-lattice", "cap-potentia-core"}),
+        "tunnel": ({"tunnel"}, {"tunnel-lattice", "cap-potentia-core"}),
     }
     for platform, target in targets.items():
         for capability, (public, expected) in profiles.items():
@@ -140,6 +140,9 @@ def check_platform_selection():
             assert set(direct) == expected, (features, set(direct), expected)
             assert sdk_features == public | {platform}, (features, sdk_features)
             for name, selected in direct.items():
+                if name == "cap-potentia-core":
+                    assert not selected, (features, name, selected)
+                    continue
                 assert platform in selected, (features, name, selected)
             if capability == "http1":
                 graph = subprocess.check_output(
