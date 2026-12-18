@@ -78,13 +78,13 @@ pub trait CapabilityProvider {
 pub struct Providers<'a> {
     _lifetime: core::marker::PhantomData<&'a ()>,
     #[cfg(feature = "memory")]
-    memory: Option<&'a dyn MemoryCapabilityProvider>,
+    memory: Option<&'a dyn MemoryCapabilityProvider<Set = MemoryCapability>>,
     #[cfg(feature = "runtime")]
-    runtime: Option<&'a dyn AsyncCapabilityProvider>,
+    runtime: Option<&'a dyn AsyncCapabilityProvider<Set = AsyncCapability>>,
     #[cfg(feature = "net")]
-    net: Option<&'a dyn NetCapabilityProvider>,
+    net: Option<&'a dyn NetCapabilityProvider<Set = NetCapability>>,
     #[cfg(feature = "tunnel")]
-    tunnel: Option<&'a dyn TunnelCapabilityProvider>,
+    tunnel: Option<&'a dyn TunnelCapabilityProvider<Set = TunnelCapability>>,
 }
 
 impl<'a> Providers<'a> {
@@ -95,28 +95,28 @@ impl<'a> Providers<'a> {
 
     /// Attaches one borrowed Memory provider, replacing any previous one.
     #[cfg(feature = "memory")]
-    pub fn with_memory(mut self, provider: &'a dyn MemoryCapabilityProvider) -> Self {
+    pub fn with_memory(mut self, provider: &'a dyn MemoryCapabilityProvider<Set = MemoryCapability>) -> Self {
         self.memory = Some(provider);
         self
     }
 
     /// Attaches one borrowed Async provider, replacing any previous one.
     #[cfg(feature = "runtime")]
-    pub fn with_async(mut self, provider: &'a dyn AsyncCapabilityProvider) -> Self {
+    pub fn with_async(mut self, provider: &'a dyn AsyncCapabilityProvider<Set = AsyncCapability>) -> Self {
         self.runtime = Some(provider);
         self
     }
 
     /// Attaches one borrowed Net provider, replacing any previous one.
     #[cfg(feature = "net")]
-    pub fn with_net(mut self, provider: &'a dyn NetCapabilityProvider) -> Self {
+    pub fn with_net(mut self, provider: &'a dyn NetCapabilityProvider<Set = NetCapability>) -> Self {
         self.net = Some(provider);
         self
     }
 
     /// Attaches one borrowed Tunnel provider, replacing any previous one.
     #[cfg(feature = "tunnel")]
-    pub fn with_tunnel(mut self, provider: &'a dyn TunnelCapabilityProvider) -> Self {
+    pub fn with_tunnel(mut self, provider: &'a dyn TunnelCapabilityProvider<Set = TunnelCapability>) -> Self {
         self.tunnel = Some(provider);
         self
     }
@@ -156,19 +156,19 @@ impl CapabilityProvider for Providers<'_> {
             #[cfg(feature = "memory")]
             Capability::Memory(flags) => self
                 .memory
-                .is_some_and(|provider| provider.capabilities().contains(flags)),
+                .is_some_and(|provider| provider.supports(flags)),
             #[cfg(feature = "runtime")]
             Capability::Async(flags) => self
                 .runtime
-                .is_some_and(|provider| provider.capabilities().contains(flags)),
+                .is_some_and(|provider| provider.supports(flags)),
             #[cfg(feature = "net")]
             Capability::Net(flags) => self
                 .net
-                .is_some_and(|provider| provider.capabilities().contains(flags)),
+                .is_some_and(|provider| provider.supports(flags)),
             #[cfg(feature = "tunnel")]
             Capability::Tunnel(flags) => self
                 .tunnel
-                .is_some_and(|provider| provider.capabilities().contains(flags)),
+                .is_some_and(|provider| provider.supports(flags)),
         }
     }
 }
@@ -182,7 +182,7 @@ impl CapabilityProvider for Providers<'_> {
     feature = "net",
     feature = "tunnel"
 ))]
-pub struct Query<F>(F);
+pub struct Query<F, S>(F, core::marker::PhantomData<fn() -> S>);
 
 #[cfg(any(
     feature = "memory",
@@ -190,36 +190,43 @@ pub struct Query<F>(F);
     feature = "net",
     feature = "tunnel"
 ))]
-impl<F> Query<F> {
+impl<F, S> Query<F, S>
+where
+    F: Fn() -> S,
+{
     /// Wraps a query without allocation or invoking it.
     pub fn new(query: F) -> Self {
-        Self(query)
+        Self(query, core::marker::PhantomData)
     }
 }
 
 #[cfg(feature = "memory")]
-impl<F: Fn() -> MemoryCapability> MemoryCapabilityProvider for Query<F> {
+impl<F: Fn() -> MemoryCapability> MemoryCapabilityProvider for Query<F, MemoryCapability> {
+    type Set = MemoryCapability;
     fn capabilities(&self) -> MemoryCapability {
         (self.0)()
     }
 }
 
 #[cfg(feature = "runtime")]
-impl<F: Fn() -> AsyncCapability> AsyncCapabilityProvider for Query<F> {
+impl<F: Fn() -> AsyncCapability> AsyncCapabilityProvider for Query<F, AsyncCapability> {
+    type Set = AsyncCapability;
     fn capabilities(&self) -> AsyncCapability {
         (self.0)()
     }
 }
 
 #[cfg(feature = "net")]
-impl<F: Fn() -> NetCapability> NetCapabilityProvider for Query<F> {
+impl<F: Fn() -> NetCapability> NetCapabilityProvider for Query<F, NetCapability> {
+    type Set = NetCapability;
     fn capabilities(&self) -> NetCapability {
         (self.0)()
     }
 }
 
 #[cfg(feature = "tunnel")]
-impl<F: Fn() -> TunnelCapability> TunnelCapabilityProvider for Query<F> {
+impl<F: Fn() -> TunnelCapability> TunnelCapabilityProvider for Query<F, TunnelCapability> {
+    type Set = TunnelCapability;
     fn capabilities(&self) -> TunnelCapability {
         (self.0)()
     }
