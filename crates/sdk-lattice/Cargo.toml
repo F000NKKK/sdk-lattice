@@ -108,7 +108,7 @@ quic-tls-ring = ["quic", "quic-lattice/tls-rustls-ring"]
 quic-tls-aws-lc = ["quic", "quic-lattice/tls-rustls-aws-lc"]
 
 [dependencies]
-cap-potentia-core = { version = "=0.1.0", default-features = false, optional = true }
+cap-potentia-core = { workspace = true, optional = true }
 mem-materia = { workspace = true, optional = true }
 async-lattice = { workspace = true, optional = true }
 http-lattice = { workspace = true, optional = true }
