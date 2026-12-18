@@ -63,7 +63,7 @@ fn native_wintun_runs_on_an_sdk_worker_and_rearms_after_cancellation() {
 
     use async_lattice::{
         executor::TaskSpawner,
-        runtime::timer::{TimeoutResult, timeout_at},
+        runtime::timer::{TimeoutError, timeout_at},
     };
     use sdk_lattice::{
         network::tunnel::{DeviceConfig, DeviceConfigPatch, DeviceKind, WindowsBackend},
@@ -108,8 +108,8 @@ fn native_wintun_runs_on_an_sdk_worker_and_rearms_after_cancellation() {
                 )
                 .await
                 {
-                    TimeoutResult::Elapsed => break,
-                    TimeoutResult::Value(Ok(1)) => assert!(lens[0] <= packet.len()),
+                    Err(TimeoutError::Elapsed) => break,
+                    Ok(Ok(1)) => assert!(lens[0] <= packet.len()),
                     other => panic!("unexpected native read: {other:?}"),
                 }
             }
