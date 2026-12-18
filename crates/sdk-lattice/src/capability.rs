@@ -95,28 +95,40 @@ impl<'a> Providers<'a> {
 
     /// Attaches one borrowed Memory provider, replacing any previous one.
     #[cfg(feature = "memory")]
-    pub fn with_memory(mut self, provider: &'a dyn MemoryCapabilityProvider<Set = MemoryCapability>) -> Self {
+    pub fn with_memory(
+        mut self,
+        provider: &'a dyn MemoryCapabilityProvider<Set = MemoryCapability>,
+    ) -> Self {
         self.memory = Some(provider);
         self
     }
 
     /// Attaches one borrowed Async provider, replacing any previous one.
     #[cfg(feature = "runtime")]
-    pub fn with_async(mut self, provider: &'a dyn AsyncCapabilityProvider<Set = AsyncCapability>) -> Self {
+    pub fn with_async(
+        mut self,
+        provider: &'a dyn AsyncCapabilityProvider<Set = AsyncCapability>,
+    ) -> Self {
         self.runtime = Some(provider);
         self
     }
 
     /// Attaches one borrowed Net provider, replacing any previous one.
     #[cfg(feature = "net")]
-    pub fn with_net(mut self, provider: &'a dyn NetCapabilityProvider<Set = NetCapability>) -> Self {
+    pub fn with_net(
+        mut self,
+        provider: &'a dyn NetCapabilityProvider<Set = NetCapability>,
+    ) -> Self {
         self.net = Some(provider);
         self
     }
 
     /// Attaches one borrowed Tunnel provider, replacing any previous one.
     #[cfg(feature = "tunnel")]
-    pub fn with_tunnel(mut self, provider: &'a dyn TunnelCapabilityProvider<Set = TunnelCapability>) -> Self {
+    pub fn with_tunnel(
+        mut self,
+        provider: &'a dyn TunnelCapabilityProvider<Set = TunnelCapability>,
+    ) -> Self {
         self.tunnel = Some(provider);
         self
     }
@@ -154,21 +166,19 @@ impl CapabilityProvider for Providers<'_> {
     fn supports(&self, required: Capability) -> bool {
         match required {
             #[cfg(feature = "memory")]
-            Capability::Memory(flags) => self
-                .memory
-                .is_some_and(|provider| provider.supports(flags)),
+            Capability::Memory(flags) => {
+                self.memory.is_some_and(|provider| provider.supports(flags))
+            }
             #[cfg(feature = "runtime")]
             Capability::Async(flags) => self
                 .runtime
                 .is_some_and(|provider| provider.supports(flags)),
             #[cfg(feature = "net")]
-            Capability::Net(flags) => self
-                .net
-                .is_some_and(|provider| provider.supports(flags)),
+            Capability::Net(flags) => self.net.is_some_and(|provider| provider.supports(flags)),
             #[cfg(feature = "tunnel")]
-            Capability::Tunnel(flags) => self
-                .tunnel
-                .is_some_and(|provider| provider.supports(flags)),
+            Capability::Tunnel(flags) => {
+                self.tunnel.is_some_and(|provider| provider.supports(flags))
+            }
         }
     }
 }
