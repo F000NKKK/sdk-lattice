@@ -5,6 +5,8 @@ use sdk_lattice::network::tunnel::{Capability, CapabilityProvider, Tunnel};
 struct Local;
 
 impl CapabilityProvider for Local {
+    type Set = Capability;
+
     fn capabilities(&self) -> Capability {
         Capability::empty()
     }
