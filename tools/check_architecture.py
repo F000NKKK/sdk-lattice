@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = set("async http transport tls net tunnel dns flow link ip quic".split())
 PLATFORM_DEPS = {f"{name}-lattice" for name in COMPONENTS}
-DEPS = PLATFORM_DEPS | {"mem-materia"}
+DEPS = PLATFORM_DEPS | {"mem-materia", "cap-potentia-core"}
 PLATFORMS = ("linux", "windows", "macos")
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 FOUNDATIONS = {
@@ -38,12 +38,12 @@ STACK = {f"dep:{name}-lattice" for name in ("async", "transport", "link", "ip")}
 # Public module selection and private implementation activation are separate.
 # A changed feature contract requires review, not automatic snapshot renewal.
 FEATURES = {
-    "memory": {"dep:mem-materia"},
+    "memory": {"dep:mem-materia", "dep:cap-potentia-core"},
     "memory-native": {"memory", "mem-materia/native"},
     "memory-aligned-pool": {"memory-native", "mem-materia/aligned-pool"},
     "memory-runtime-dispatch": {"memory-native", "mem-materia/runtime-dispatch"},
     "capabilities": {"memory", "runtime", "net", "tunnel"},
-    "runtime": {"dep:async-lattice"},
+    "runtime": {"dep:async-lattice", "dep:cap-potentia-core"},
     "runtime-test-support": {"runtime", "async-lattice/test-support"},
     "runtime-materia-pool": {"runtime", "async-lattice/materia-pool"},
     "native-async": {"runtime", "async-lattice/native"},
@@ -58,9 +58,9 @@ FEATURES = {
     "http-hpack": {"http", "http-lattice/hpack"},
     "tls": {"dep:async-lattice", "dep:tls-lattice"},
     "https": {"http1", "dep:tls-lattice", "http-lattice/tls"},
-    "net": {"dep:net-lattice"},
+    "net": {"dep:net-lattice", "dep:cap-potentia-core"},
     "net-async": {"net", "net-lattice/async"},
-    "tunnel": {"dep:tunnel-lattice"},
+    "tunnel": {"dep:tunnel-lattice", "dep:cap-potentia-core"},
     "dns": {"dep:dns-lattice"},
     "dns-lattice-transport": STACK | {"dns", "dns-lattice/lattice-transport"},
     "dns-native-transport": {
@@ -119,7 +119,7 @@ def violations(metadata, workspace, manifest):
         errors.append("workspace dependency inventory differs from policy")
     for name in sorted(DEPS):
         pin = pins.get(name, {})
-        if name in {"async-lattice", "mem-materia"}:
+        if name in {"async-lattice", "mem-materia", "cap-potentia-core"}:
             if (not isinstance(pin, dict)
                     or set(pin) != {"version", "default-features"}
                     or not re.fullmatch(r"=\d+\.\d+\.\d+", str(pin.get("version", "")))
@@ -187,6 +187,9 @@ def resolved_violations(metadata, workspace):
                         f"{name}: expected crates.io {version}, got "
                         f'{package["version"]} from {package.get("source")}'
                     )
+    cap = [p for p in metadata["packages"] if p["name"] == "cap-potentia-core"]
+    if len(cap) != 1 or cap[0]["version"] != "0.1.0" or cap[0].get("source") != REGISTRY:
+        errors.append("cap-potentia-core: expected one crates.io 0.1.0 identity")
     return errors
 
 
@@ -197,7 +200,7 @@ def resolved_fixture():
             {"name": name, "version": "0.3.0", "source": REGISTRY}
             for family in FOUNDATIONS.values()
             for name in sorted(family)
-        ],
+        ] + [{"name": "cap-potentia-core", "version": "0.1.0", "source": REGISTRY}],
     }, workspace
 
 
@@ -219,10 +222,11 @@ def fixture():
                "version": "0.1.0", "default-features": False}
         for name in DEPS
     }}}
-    for name in ("async-lattice", "mem-materia"):
+    for name in ("async-lattice", "mem-materia", "cap-potentia-core"):
         workspace["workspace"]["dependencies"][name] = {
             "version": "=0.3.0", "default-features": False,
         }
+    workspace["workspace"]["dependencies"]["cap-potentia-core"]["version"] = "=0.1.0"
     manifest = {"dependencies": {
         name: {"workspace": True, "optional": True} for name in DEPS
     }}
@@ -333,7 +337,8 @@ class ResolvedTests(unittest.TestCase):
         for facade in FOUNDATIONS:
             self.workspace["workspace"]["dependencies"][facade]["version"] = "=0.4.0"
         for package in self.data["packages"]:
-            package["version"] = "0.4.0"
+            if package["name"] != "cap-potentia-core":
+                package["version"] = "0.4.0"
         self.assertEqual(self.errors(), [])
         backend = next(p for p in self.data["packages"]
                        if p["name"] == "async-lattice-backend-darwin")
@@ -358,6 +363,11 @@ class ResolvedTests(unittest.TestCase):
         package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-core")
         self.data["packages"].append({**package, "version": "0.1.0"})
         self.assertTrue(any("found 2" in e for e in self.errors()))
+
+    def test_duplicate_capability_engine(self):
+        package = next(p for p in self.data["packages"] if p["name"] == "cap-potentia-core")
+        self.data["packages"].append({**package, "source": None})
+        self.assertTrue(any("cap-potentia-core" in e for e in self.errors()))
 
     def test_missing_platform_provider(self):
         self.data["packages"] = [
