@@ -17,13 +17,13 @@ keywords = ["cross-platform","rust","networking","sdk","systems"]
 cap-potentia-core = { version = "=0.1.0", default-features = false }
 mem-materia = { version = "=0.5.0", default-features = false }
 async-lattice = { version = "=0.5.0", default-features = false }
-http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "12855d64313cc27d37f4d087ffc34693227ad056", version = "0.1.0", default-features = false }
-transport-lattice = { git = "https://github.com/F000NKKK/transport-lattice", rev = "9f815ce5440b2e5ea8bca7b3f0b71bd38eb79793", version = "0.1.0", default-features = false }
-tls-lattice = { git = "https://github.com/F000NKKK/tls-lattice", rev = "2e8b579b2d6a21944c727c9ddfea5153d12d70f5", version = "0.1.0", default-features = false }
+http-lattice = { git = "https://github.com/F000NKKK/http-lattice", rev = "0dfaae4ec45954f9dbc6b71e45aff036aa4a02fe", version = "0.1.0", default-features = false }
+transport-lattice = { git = "https://github.com/F000NKKK/transport-lattice", rev = "1b94ea18154d2d0fad761d2d29a9521cb26d91c9", version = "0.1.0", default-features = false }
+tls-lattice = { git = "https://github.com/F000NKKK/tls-lattice", rev = "ba22297c5aa4e000ef8b3facc53888a9176674b2", version = "0.1.0", default-features = false }
 net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "6e5022440d3155073358481e21931e01b99a4a16", version = "2.0.0", default-features = false }
 tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "6fd4542af67969f3169594fff36ec051267bbb18", version = "0.6.0", default-features = false }
-dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "094edc98e4845a2c942cbf913a8594d60e76e5d3", version = "1.2.0", default-features = false }
+dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "9ca8a6fdfec123fa7e52d4bf61dddc1d0cc34a42", version = "1.2.0", default-features = false }
 flow-lattice = { git = "https://github.com/F000NKKK/flow-lattice", rev = "ee6fe96a94cdc2f5ffab836da90059ef12c7f481", version = "0.1.0", default-features = false }
 link-lattice = { version = "=0.1.0", default-features = false }
 ip-lattice = { git = "https://github.com/F000NKKK/ip-lattice", rev = "226bbcd1f026901e96ccadc4ea6eea1e527a8b81", version = "0.1.0", default-features = false }
-quic-lattice = { git = "https://github.com/F000NKKK/quic-lattice", rev = "01c276c8e3ec40ab607af37a6397d97687757597", version = "0.1.0", default-features = false }
+quic-lattice = { git = "https://github.com/F000NKKK/quic-lattice", rev = "36b8a3b6857d3275a0ade39cab399dc6a445c847", version = "0.1.0", default-features = false }
