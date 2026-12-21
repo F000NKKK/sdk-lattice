@@ -198,6 +198,28 @@ def resolved_violations(metadata, workspace):
                         f"{name}: expected crates.io {version}, got "
                         f'{package["version"]} from {package.get("source")}'
                     )
+    # Every Git-backed family must resolve to the SDK's exact pinned source.
+    # A different revision creates distinct Rust types even at equal versions.
+    for facade in sorted(PLATFORM_DEPS - FOUNDATIONS.keys()):
+        pin = pins.get(facade, {})
+        if not isinstance(pin, dict) or not re.fullmatch(r"[0-9a-f]{40}", pin.get("rev", "")):
+            errors.append(f"{facade}: missing exact Git revision")
+            continue
+        rev = pin["rev"]
+        expected_source = f"git+{pin['git']}?rev={rev}#{rev}"
+        family = {}
+        for package in metadata["packages"]:
+            name = package["name"]
+            if name == facade or name.startswith(f"{facade}-"):
+                family.setdefault(name, []).append(package)
+        if facade not in family:
+            errors.append(f"{facade}: missing resolved facade")
+        for name, packages in sorted(family.items()):
+            if len(packages) != 1:
+                errors.append(f"{name}: expected one package identity, found {len(packages)}")
+            for package in packages:
+                if package.get("source") != expected_source:
+                    errors.append(f"{name}: expected pinned Git source {expected_source}, got {package.get('source')}")
     cap = [p for p in metadata["packages"] if p["name"] == "cap-potentia-core"]
     if len(cap) != 1 or cap[0]["version"] != "0.1.0" or cap[0].get("source") != REGISTRY:
         errors.append("cap-potentia-core: expected one crates.io 0.1.0 identity")
@@ -211,7 +233,11 @@ def resolved_fixture():
             {"name": name, "version": workspace["workspace"]["dependencies"][facade]["version"][1:], "source": REGISTRY}
             for facade, family in FOUNDATIONS.items()
             for name in sorted(family)
-        ] + [{"name": "cap-potentia-core", "version": "0.1.0", "source": REGISTRY}],
+        ] + [{"name": "cap-potentia-core", "version": "0.1.0", "source": REGISTRY}] + [
+            {"name": name, "version": "0.1.0",
+             "source": f"git+https://github.com/F000NKKK/{name}?rev={'a' * 40}#{'a' * 40}"}
+            for name in sorted(PLATFORM_DEPS - FOUNDATIONS.keys())
+        ],
     }, workspace
 
 
@@ -349,7 +375,7 @@ class ResolvedTests(unittest.TestCase):
         for facade in FOUNDATIONS:
             self.workspace["workspace"]["dependencies"][facade]["version"] = "=0.6.0"
         for package in self.data["packages"]:
-            if package["name"] != "cap-potentia-core":
+            if package["name"] != "cap-potentia-core" and package["source"] == REGISTRY:
                 package["version"] = "0.6.0"
         self.assertEqual(self.errors(), [])
         backend = next(p for p in self.data["packages"]
@@ -370,6 +396,18 @@ class ResolvedTests(unittest.TestCase):
                 package["source"] = source
                 self.assertTrue(any("expected crates.io" in e for e in
                                     resolved_violations(data, workspace)))
+
+    def test_duplicate_protocol_revision(self):
+        package = next(p for p in self.data["packages"] if p["name"] == "ip-lattice")
+        self.data["packages"].append({**package, "source": package["source"].replace("a" * 40, "b" * 40)})
+        self.assertTrue(any("ip-lattice: expected one package identity" in e for e in self.errors()))
+
+    def test_protocol_subcrate_wrong_revision(self):
+        self.data["packages"].append({
+            "name": "ip-lattice-model", "version": "0.1.0",
+            "source": f"git+https://github.com/F000NKKK/ip-lattice?rev={'b' * 40}#{'b' * 40}",
+        })
+        self.assertTrue(any("ip-lattice-model: expected pinned Git source" in e for e in self.errors()))
 
     def test_duplicate_foundation(self):
         package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-core")
