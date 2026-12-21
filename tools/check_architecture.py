@@ -17,6 +17,7 @@ DEPS = PLATFORM_DEPS | {"mem-materia", "cap-potentia-core"}
 PLATFORMS = ("linux", "windows", "macos")
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 FOUNDATIONS = {
+    "ip-lattice": {"ip-lattice", "ip-lattice-model", "ip-lattice-ipv4", "ip-lattice-ipv6"},
     "link-lattice": {
         "link-lattice", "link-lattice-model", "link-lattice-platform",
         "link-lattice-ethernet", "link-lattice-arp",
@@ -130,7 +131,7 @@ def violations(metadata, workspace, manifest):
         errors.append("workspace dependency inventory differs from policy")
     for name in sorted(DEPS):
         pin = pins.get(name, {})
-        if name in {"async-lattice", "mem-materia", "cap-potentia-core", "link-lattice"}:
+        if name in {"async-lattice", "mem-materia", "cap-potentia-core", "link-lattice", "ip-lattice"}:
             if (not isinstance(pin, dict)
                     or set(pin) != {"version", "default-features"}
                     or not re.fullmatch(r"=\d+\.\d+\.\d+", str(pin.get("version", "")))
@@ -259,12 +260,13 @@ def fixture():
                "version": "0.1.0", "default-features": False}
         for name in DEPS
     }}}
-    for name in ("async-lattice", "mem-materia", "cap-potentia-core", "link-lattice"):
+    for name in ("async-lattice", "mem-materia", "cap-potentia-core", "link-lattice", "ip-lattice"):
         workspace["workspace"]["dependencies"][name] = {
             "version": "=0.5.0", "default-features": False,
         }
     workspace["workspace"]["dependencies"]["cap-potentia-core"]["version"] = "=0.1.0"
     workspace["workspace"]["dependencies"]["link-lattice"]["version"] = "=0.1.0"
+    workspace["workspace"]["dependencies"]["ip-lattice"]["version"] = "=0.1.0"
     manifest = {"dependencies": {
         name: {"workspace": True, "optional": True} for name in DEPS
     }}
@@ -399,7 +401,7 @@ class ResolvedTests(unittest.TestCase):
 
     def test_duplicate_protocol_revision(self):
         package = next(p for p in self.data["packages"] if p["name"] == "ip-lattice")
-        self.data["packages"].append({**package, "source": package["source"].replace("a" * 40, "b" * 40)})
+        self.data["packages"].append({**package, "source": "git+https://github.com/F000NKKK/ip-lattice#deadbeef"})
         self.assertTrue(any("ip-lattice: expected one package identity" in e for e in self.errors()))
 
     def test_protocol_subcrate_wrong_revision(self):
@@ -407,7 +409,7 @@ class ResolvedTests(unittest.TestCase):
             "name": "ip-lattice-model", "version": "0.1.0",
             "source": f"git+https://github.com/F000NKKK/ip-lattice?rev={'b' * 40}#{'b' * 40}",
         })
-        self.assertTrue(any("ip-lattice-model: expected pinned Git source" in e for e in self.errors()))
+        self.assertTrue(any("ip-lattice-model: expected one package identity" in e for e in self.errors()))
 
     def test_duplicate_foundation(self):
         package = next(p for p in self.data["packages"] if p["name"] == "mem-materia-core")
@@ -460,7 +462,7 @@ def main():
         if errors:
             print("\n".join(errors), file=sys.stderr)
             return 1
-        print("Resolved Async, Materia, Link and Cap Potentia identities verified.")
+        print("Resolved registry foundations and pinned protocol identities verified.")
         return 0
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--no-deps", "--format-version", "1"],
