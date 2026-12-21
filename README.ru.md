@@ -72,6 +72,7 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `dns-lattice-tls` | DNS через переданное приложением рукопожатие TLS Lattice |
 | `dns-lattice-http` | DNS-over-HTTPS POST через общий клиент HTTP Lattice, без Tokio |
 | `dns-lattice-http2` | Клиент и сервер DoH/2 (GET и POST) с обязательным ALPN h2, без открытия фасада HTTP; у сервера есть явный последовательный режим с лимитом ответов и общим сроком |
+| `dns-lattice-http3` | Клиентский адаптер DoH/3 GET и POST через переданный приложением QUIC endpoint, без открытия фасадов HTTP и QUIC |
 | `dns-lattice-doq` | DNS поверх переданного приложением QUIC-провайдера; фасад QUIC не открывается |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Отдельные возможности DNSSEC |
 | `flow` | Компиляция политик и неизменяемые снимки правил без изменений ОС |

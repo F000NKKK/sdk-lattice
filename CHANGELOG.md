@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Native DNS shares one timeout budget across UDP, an EDNS retry and TCP fallback.
 - Expose provider-injected DoQ client and server exchanges with the
   `dns-lattice-doq` feature, without enabling the public QUIC facade.
+- Forward `dns-lattice-http3` to the provider-injected DoH/3 client adapter
+  without opening the SDK HTTP or QUIC facade. Check its private dependency
+  graph across platforms and review the PMTU/NDP composition feature contracts.
 
 ## [0.1.0]
 

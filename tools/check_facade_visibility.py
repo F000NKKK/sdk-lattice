@@ -163,6 +163,12 @@ def main():
             stack + ["protocols::quic", "protocols::tls", "protocols::http"],
             {"dns-lattice"},
         )
+        check(
+            root, "dns-lattice-http3",
+            "protocols::dns::upstream::{DohMethod, LatticeDoh3Transport}",
+            stack + ["protocols::quic", "protocols::tls", "protocols::http"],
+            {"dns-lattice"},
+        )
         check(root, "quic", "protocols::quic", stack, LOWER)
         for feature in ("quic-tls-ring", "quic-tls-aws-lc"):
             check(

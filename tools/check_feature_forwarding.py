@@ -12,7 +12,6 @@ WORKSPACE = Path(__file__).resolve().parents[1]
 # Legacy upstream runtime adapters are deliberately not exposed by the SDK.
 # Remove these exceptions as the owning libraries retire the adapters.
 INTERNAL = {
-    "tunnel-lattice": {"async"},
     "dns-lattice": {
         "tokio-runtime", "async-io", "tls-stream", "tls-aws-lc", "tls-ring",
         "dot", "doh", "doq",
@@ -112,6 +111,9 @@ def check_platform_selection():
             "async-lattice", "http-lattice", "transport-lattice", "link-lattice", "ip-lattice",
         }),
         "dns-lattice-doq": ({"dns", "dns-lattice-doq"}, {"dns-lattice"}),
+        "dns-lattice-http3": ({"dns", "dns-lattice-http3"}, {"dns-lattice"}),
+        "tunnel-pmtu": ({"tunnel", "ip", "tunnel-pmtu"}, {"tunnel-lattice", "cap-potentia-core", "ip-lattice"}),
+        "tunnel-ndp": ({"tunnel", "link", "ip", "tunnel-ndp"}, {"tunnel-lattice", "cap-potentia-core", "ip-lattice", "link-lattice"}),
         "net-async": ({"net", "net-async"}, {"net-lattice", "cap-potentia-core"}),
         "tunnel": ({"tunnel"}, {"tunnel-lattice", "cap-potentia-core"}),
     }
@@ -161,7 +163,7 @@ def check_platform_selection():
                 assert not packages & FORBIDDEN_RUNTIMES, (
                     features, packages,
                 )
-            if capability == "dns-lattice-doq":
+            if capability in {"dns-lattice-doq", "dns-lattice-http3"}:
                 graph = subprocess.check_output(
                     ["cargo", "tree", "-p", "sdk-lattice",
                      "--no-default-features", "--features", features,
@@ -172,11 +174,13 @@ def check_platform_selection():
                 quic = {line.removesuffix(" (*)") for line in graph.splitlines()
                         if line.startswith("quic-lattice ")}
                 assert len(quic) == 1, (features, quic)
+                if capability == "dns-lattice-http3":
+                    assert any(line.startswith("http-lattice-http3 ") for line in graph.splitlines()), (features, graph)
                 packages = {line.split()[0] for line in graph.splitlines()}
                 assert not packages & (FORBIDDEN_RUNTIMES | {
                     "quinn", "quinn-proto", "quinn-udp", "hyper", "rustls",
                 }), (features, packages)
-            if capability == "tunnel":
+            if capability in {"tunnel", "tunnel-pmtu", "tunnel-ndp"}:
                 selected = direct["tunnel-lattice"]
                 assert "async" in selected and "tun-rs" not in selected, (features, direct)
                 graph = subprocess.check_output(

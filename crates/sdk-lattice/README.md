@@ -11,7 +11,9 @@ Use `net` for operating-system networking or `net-async` for asynchronous
 change notifications.
 Use `tunnel` for device contracts and add an OS selector for its native
 provider. External async runtimes are not exposed. Use `dns` for the canonical DNS facade, and opt into provider or DNSSEC
-features independently. Use `flow` for policy evaluation and versioned
+features independently. `dns-lattice-http3` exposes the DoH/3 GET/POST
+client adapter over a caller-supplied QUIC endpoint; it does not select a
+production endpoint or open the SDK HTTP and QUIC facades. Use `flow` for policy evaluation and versioned
 snapshots without OS changes. Use `link` and `ip` for their canonical packet
 views. No SDK features are enabled by default.
 

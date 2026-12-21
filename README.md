@@ -86,6 +86,7 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
 | `dns-lattice-http` | DNS-over-HTTPS POST over the shared HTTP Lattice client, without Tokio |
 | `dns-lattice-http2` | DoH/2 client and listener (GET and POST), with mandatory h2 ALPN and no public HTTP facade; opt-in bounded sequential listener |
+| `dns-lattice-http3` | DoH/3 GET and POST over a caller-supplied QUIC endpoint, without opening HTTP or QUIC facades |
 | `dns-lattice-doq` | DNS-over-QUIC over a caller-supplied QUIC provider, without exposing the SDK QUIC facade |
 | `dnssec-sha2` / `dnssec-ring` / `dnssec-validation` | Independent DNSSEC support options |
 | `flow` | Compile and evaluate policies; publish immutable snapshots without OS changes |

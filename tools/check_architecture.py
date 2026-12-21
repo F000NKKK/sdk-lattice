@@ -69,6 +69,8 @@ FEATURES = {
     "net-async": {"net", "net-lattice/async"},
     "tunnel": {"dep:tunnel-lattice", "dep:cap-potentia-core"},
     "tunnel-ethernet": {"tunnel", "tunnel-lattice/ethernet"},
+    "tunnel-pmtu": {"tunnel", "ip", "tunnel-lattice/async"},
+    "tunnel-ndp": {"tunnel", "link", "ip", "tunnel-lattice/async"},
     "dns": {"dep:dns-lattice"},
     "dns-lattice-transport": STACK | {"dns", "dns-lattice/lattice-transport"},
     "dns-native-transport": {
@@ -80,6 +82,7 @@ FEATURES = {
     },
     "dns-lattice-http": {"dns-lattice-tls", "dns-lattice/lattice-http", "http-lattice/tls"},
     "dns-lattice-http2": {"dns-lattice-http", "dns-lattice/lattice-http2"},
+    "dns-lattice-http3": {"dns", "dns-lattice/lattice-http3"},
     "dns-lattice-doq": {"dns", "dns-lattice/lattice-doq"},
     "flow": {"dep:flow-lattice"},
     "link": {"dep:link-lattice"},
