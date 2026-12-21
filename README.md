@@ -79,6 +79,8 @@ worker's reactor, and use that worker's handle for related socket futures.
 | `net` | OS network inspection, configuration and synchronous monitoring |
 | `net-async` | Net Lattice asynchronous monitoring; enables `net` |
 | `tunnel` | Tunnel contracts and device models, no backend |
+| `tunnel-pmtu` | Path MTU over explicitly paired raw packet providers |
+| `tunnel-ndp` | Userspace IPv6 neighbor and route updates on one Ethernet/VLAN ingress |
 | `dns` | DNS models and resolver/server contracts without selecting a runtime |
 | `dns-lattice-transport` / `dns-native-transport` | Shared and native Transport Lattice providers |
 | `dns-lattice-tls` | DNS over caller-supplied TLS Lattice handshake |
@@ -117,6 +119,21 @@ feature does not open or modify anything until the application requests it.
 
 With `tunnel`, platform selectors expose native Linux TUN/TAP, macOS utun and feth/BPF, and Windows Wintun TUN. Windows TAP is not available.
 For Wintun the application explicitly supplies an absolute path to a trusted DLL.
+With `tunnel-pmtu`, `network::tunnel_path::TunnelPath` composes an IP Path MTU
+tracker and explicitly paired packet source/sink for a single resolved path.
+It records full successful writes only and limits the next matching send.
+Receive always returns the original owner, including a Packet Too Big message.
+Use a sink that represents egress for that path: writing into a host TUN
+only injects a packet into the host and is not proof of network egress.
+Route changes need a new tracker; this feature never changes OS routes.
+
+With `tunnel-ndp`, `network::ipv6_ingress::EthernetIpv6Ingress` borrows caller
+leases for one Ethernet interface and exact VLAN stack. The caller authorizes
+the frame source MAC and IPv6 source address. Accepted advertisements update
+the configured leases before the original frame owner is returned; they never
+modify the OS network configuration. Scheduling neighbor probes remains with
+the caller.
+
 No third-party tunnel backend or runtime is selectable through SDK features.
 
 DNS options use the shared Transport, TLS and HTTP Lattice providers.

@@ -65,6 +65,8 @@ DNS, Flow, Link, IP и QUIC Lattice.
 | `net` | Инспекция, настройка и синхронный мониторинг сети ОС |
 | `net-async` | Асинхронный мониторинг Net Lattice; включает `net` |
 | `tunnel` | Модели и контракты туннелей без бэкенда |
+| `tunnel-pmtu` | Path MTU на явно выбранном пути приёма и отправки IP-пакетов |
+| `tunnel-ndp` | Обновление IPv6-соседей и маршрутов на выбранном Ethernet/VLAN-входе |
 | `dns` | Модели DNS и контракты резолвера и сервера без выбора рантайма |
 | `dns-lattice-transport` / `dns-native-transport` | Общий и нативный провайдеры Transport Lattice |
 | `dns-lattice-tls` | DNS через переданное приложением рукопожатие TLS Lattice |

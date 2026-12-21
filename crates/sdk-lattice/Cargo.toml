@@ -86,6 +86,8 @@ net = ["dep:net-lattice", "dep:cap-potentia-core"]
 net-async = ["net", "net-lattice/async"]
 tunnel = ["dep:tunnel-lattice", "dep:cap-potentia-core"]
 tunnel-ethernet = ["tunnel", "tunnel-lattice/ethernet"]
+tunnel-pmtu = ["tunnel", "ip", "tunnel-lattice/async"]
+tunnel-ndp = ["tunnel", "link", "ip", "tunnel-lattice/async"]
 
 dns = ["dep:dns-lattice"]
 dnssec-sha2 = ["dns", "dns-lattice/dnssec-sha2"]

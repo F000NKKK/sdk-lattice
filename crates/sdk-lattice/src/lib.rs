@@ -78,6 +78,18 @@ pub mod network {
     /// Tunnel devices, packet I/O and independently selected backends.
     #[cfg(feature = "tunnel")]
     pub use tunnel_lattice as tunnel;
+
+    /// Path MTU tracking at an explicit userspace tunnel I/O boundary.
+    #[cfg(feature = "tunnel-pmtu")]
+    pub mod tunnel_path {
+        pub use crate::tunnel_path::*;
+    }
+
+    /// IPv6 neighbor and route state driven by an explicit Ethernet ingress.
+    #[cfg(feature = "tunnel-ndp")]
+    pub mod ipv6_ingress {
+        pub use crate::ipv6_ingress::*;
+    }
 }
 
 /// Rule compilation and policy queries.
@@ -575,3 +587,9 @@ mod packet {
         }
     }
 }
+
+#[cfg(feature = "tunnel-pmtu")]
+mod tunnel_path;
+
+#[cfg(feature = "tunnel-ndp")]
+mod ipv6_ingress;
