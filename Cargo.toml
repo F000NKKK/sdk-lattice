@@ -24,6 +24,6 @@ net-lattice = { git = "https://github.com/F000NKKK/net-lattice", rev = "72b2aaf9
 tunnel-lattice = { git = "https://github.com/F000NKKK/tunnel-lattice", rev = "65190a94268b7a57a62bb4ffaf63fb5933f2067d", version = "0.6.0", default-features = false }
 dns-lattice = { git = "https://github.com/F000NKKK/dns-lattice", rev = "bdae5dfe3aa177506afcd0043a5ffadb90073380", version = "1.2.0", default-features = false }
 flow-lattice = { git = "https://github.com/F000NKKK/flow-lattice", rev = "ee6fe96a94cdc2f5ffab836da90059ef12c7f481", version = "0.1.0", default-features = false }
-link-lattice = { version = "=0.1.0", default-features = false }
-ip-lattice = { version = "=0.1.0", default-features = false }
+link-lattice = { version = "=0.3.0", default-features = false }
+ip-lattice = { version = "=0.3.0", default-features = false }
 quic-lattice = { git = "https://github.com/F000NKKK/quic-lattice", rev = "e9109cfc6fcbd2fa8bcd9f28ac0fce5e513ab1fb", version = "0.1.0", default-features = false }
